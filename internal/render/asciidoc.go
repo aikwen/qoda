@@ -86,6 +86,7 @@ func convertAsciiDoc(
 		executable,
 		args...,
 	)
+	configureCommand(cmd)
 
 	cmd.Stdin = bytes.NewBufferString(
 		source,
