@@ -67,6 +67,8 @@ func convertAsciiDoc(
 		"rouge-css=style",
 		"-a",
 		"stem=latexmath",
+		"-a",
+		"showtitle",
 	}
 
 	if baseDir != "" {

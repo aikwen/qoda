@@ -654,10 +654,11 @@ onBeforeUnmount(() => {
 
         <article
             class="
-            mx-auto
-            max-w-3xl
-            px-10 py-10
-          "
+              mx-auto
+              w-4/5
+              max-w-[1100px]
+              py-10
+            "
         >
           <div
               v-if="loadingNote"
