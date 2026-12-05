@@ -1,0 +1,33 @@
+<template>
+  <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+  >
+    <path
+        d="
+        M3 12
+        a9 9 0 0 1 9-9
+        9.75 9.75 0 0 1 6.74 2.74
+        L21 8
+      "
+    />
+
+    <path d="M21 3v5h-5" />
+
+    <path
+        d="
+        M21 12
+        a9 9 0 0 1-9 9
+        9.75 9.75 0 0 1-6.74-2.74
+        L3 16
+      "
+    />
+
+    <path d="M8 16H3v5" />
+  </svg>
+</template>

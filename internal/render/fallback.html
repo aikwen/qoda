@@ -1,0 +1,15 @@
+<section class="qoda-render-fallback">
+    <header>
+        <h1>{{ .Title }}</h1>
+
+        <p>
+            当前笔记无法使用 Asciidoctor 渲染，下面显示原始 AsciiDoc 内容。
+        </p>
+
+        <p class="qoda-render-fallback-error">
+            {{ .Message }}
+        </p>
+    </header>
+
+    <pre><code>{{ .Source }}</code></pre>
+</section>
