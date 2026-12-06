@@ -68,6 +68,13 @@ func showWindow(
 	window.Focus()
 }
 
+func activateWindow(
+	window *application.WebviewWindow,
+) {
+	window.Show()
+	window.Focus()
+}
+
 func hideWindow(
 	window *application.WebviewWindow,
 ) {
@@ -78,13 +85,18 @@ func toggleWindow(
 	app *application.App,
 	window *application.WebviewWindow,
 ) {
-	if window.IsVisible() {
-		hideWindow(window)
+	if !window.IsVisible() {
+		showWindow(
+			app,
+			window,
+		)
 		return
 	}
 
-	showWindow(
-		app,
-		window,
-	)
+	if !window.IsFocused() {
+		activateWindow(window)
+		return
+	}
+
+	hideWindow(window)
 }
