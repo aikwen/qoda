@@ -15,8 +15,12 @@ const (
 	sortFileName  = "sort"
 )
 
+var excludedCardDirs = map[string]struct{}{
+	stylesDirName: {},
+}
+
 // scanCards 扫描 workspace 的一级目录。
-// styles 是 Qoda 的保留目录，其余一级目录均视为 Card。
+// dot 开头目录和 Qoda 保留目录不会作为 Card。
 func scanCards(
 	root string,
 ) ([]CardSummary, error) {
@@ -43,13 +47,19 @@ func scanCards(
 			continue
 		}
 
-		if entry.Name() == stylesDirName {
+		name := entry.Name()
+
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+
+		if _, excluded := excludedCardDirs[name]; excluded {
 			continue
 		}
 
 		cardPath := filepath.Join(
 			root,
-			entry.Name(),
+			name,
 		)
 
 		noteCount, err := countNotes(cardPath)
@@ -60,8 +70,8 @@ func scanCards(
 		cards = append(
 			cards,
 			CardSummary{
-				ID:        entry.Name(),
-				Title:     entry.Name(),
+				ID:        name,
+				Title:     name,
 				NoteCount: noteCount,
 			},
 		)
