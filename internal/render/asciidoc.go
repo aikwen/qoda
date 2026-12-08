@@ -64,7 +64,7 @@ func convertAsciiDoc(
 		"-a",
 		"rouge-style=github",
 		"-a",
-		"rouge-css=style",
+		"rouge-css=class",
 		"-a",
 		"stem=latexmath",
 		"-a",
