@@ -11,12 +11,12 @@ import (
 )
 
 type Service struct {
-	cache *renderCache
+	renderer *render.Service
 }
 
-func NewService() *Service {
+func NewService(renderer *render.Service) *Service {
 	return &Service{
-		cache: newRenderCache(),
+		renderer: renderer,
 	}
 }
 
@@ -123,7 +123,6 @@ func (s *Service) GetNote(
 	noteID string,
 	requestID int64,
 ) (*Note, error) {
-	_ = requestID
 	root := appstate.GetWorkspace()
 	if root == "" {
 		return nil, fmt.Errorf(
@@ -145,64 +144,23 @@ func (s *Service) GetNote(
 		)
 	}
 
-	cardPath := filepath.Join(
+	notePath := filepath.Join(
 		root,
 		cardID,
-	)
-
-	notePath := filepath.Join(
-		cardPath,
 		noteID+".adoc",
 	)
 
-	info, err := os.Stat(notePath)
-	if err != nil {
-		return nil, fmt.Errorf(
-			"get note %q: %w",
-			noteID,
-			err,
-		)
-	}
-
-	if info.IsDir() {
-		return nil, fmt.Errorf(
-			"note is not a file: %s",
-			noteID,
-		)
-	}
-
-	html, cached := s.cache.get(
-		notePath,
-		info,
+	result := <-s.renderer.Submit(
+		render.Task{
+			ID:   requestID,
+			Path: notePath,
+		},
 	)
 
-	if !cached {
-		source, err := readNoteSource(
-			cardPath,
-			noteID,
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		/*
-		 * 渲染失败由 render 包降级为 fallback HTML。
-		 * 只有源文件或 workspace 读取失败才作为 GetNote 错误返回。
-		 */
-		html = render.AsciiDoc(
-			noteID,
-			source,
-			cardPath,
-		)
-
-		s.cache.put(
-			notePath,
-			info,
-			html,
-		)
+	if result.Err != nil {
+		return nil, result.Err
 	}
 
-	// CSS 不缓存，修改样式后无需失效 Note HTML 缓存。
 	css, err := readStyles(root)
 	if err != nil {
 		return nil, err
@@ -211,7 +169,7 @@ func (s *Service) GetNote(
 	return &Note{
 		ID:    noteID,
 		Title: noteID,
-		HTML:  html,
+		HTML:  result.HTML,
 		CSS:   css,
 	}, nil
 }

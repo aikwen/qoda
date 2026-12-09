@@ -4,6 +4,7 @@ import (
 	"embed"
 	"log"
 
+	"github.com/aikwen/qoda/internal/render"
 	"github.com/aikwen/qoda/internal/workspace"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/w32"
@@ -17,7 +18,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	workspaceService := workspace.NewService()
+	renderService := render.New()
+	defer renderService.Close()
+
+	workspaceService := workspace.NewService(renderService)
 
 	app := application.New(application.Options{
 		Name:        "Qoda",
@@ -93,6 +97,6 @@ func main() {
 	)
 
 	if err := app.Run(); err != nil {
-		log.Fatal(err)
+		log.Printf("run application: %v", err)
 	}
 }

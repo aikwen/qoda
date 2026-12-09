@@ -1,4 +1,4 @@
-package workspace
+package render
 
 import (
 	"container/list"

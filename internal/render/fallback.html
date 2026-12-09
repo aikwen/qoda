@@ -11,5 +11,28 @@
         </p>
     </header>
 
+    <section class="qoda-render-fallback-setup">
+        <h2>环境安装</h2>
+
+        <p>
+            如果尚未安装 Ruby 或相关依赖，请在 PowerShell 中执行以下命令。
+        </p>
+
+        <pre><code>winget install --id RubyInstallerTeam.RubyWithDevKit.4.0 --exact</code></pre>
+
+        <p>
+            安装 Ruby 后，重新打开 PowerShell，并执行：
+        </p>
+
+        <pre><code>gem install asciidoctor
+gem install rouge</code></pre>
+
+        <p>
+            安装完成后，请重新启动 Qoda。
+        </p>
+    </section>
+
+    <h2>原始内容</h2>
+
     <pre><code>{{ .Source }}</code></pre>
 </section>
