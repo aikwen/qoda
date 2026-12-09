@@ -121,7 +121,9 @@ func (s *Service) GetCard(
 func (s *Service) GetNote(
 	cardID string,
 	noteID string,
+	requestID int64,
 ) (*Note, error) {
+	_ = requestID
 	root := appstate.GetWorkspace()
 	if root == "" {
 		return nil, fmt.Errorf(

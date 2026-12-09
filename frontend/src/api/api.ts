@@ -7,6 +7,11 @@ import {
     Service as WorkspaceService,
 } from '../../bindings/github.com/aikwen/qoda/internal/workspace/index.js'
 
+let noteRequestID = 0
+
+export function nextNoteRequestID(): number {
+    return ++noteRequestID
+}
 export async function getConfig() {
     return ConfigService.GetConfig()
 }
@@ -56,9 +61,11 @@ export async function getCard(
 export async function getNote(
     cardId: string,
     noteId: string,
+    requestID: number,
 ) {
     return WorkspaceService.GetNote(
         cardId,
         noteId,
+        requestID,
     )
 }

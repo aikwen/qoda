@@ -15,6 +15,7 @@ import {
 import {
   getCard,
   getNote,
+  nextNoteRequestID,
   openCardFolder,
 } from '../api/api'
 
@@ -30,6 +31,7 @@ import TocPopover from '../components/TocPopover.vue'
 const route = useRoute()
 const router = useRouter()
 
+
 // 当前 Card / Note 直接以路由参数为准，避免额外维护 active 状态。
 const cardId = computed(() => {
   return route.params.card as string
@@ -44,6 +46,9 @@ const noteData = ref<any>(null)
 
 const loadingCard = ref(false)
 const loadingNote = ref(false)
+
+// 当前组件最新的 Note 请求序号。
+let latestNoteRequestID = 0
 
 const showMenu = ref(false)
 const showToc = ref(false)
@@ -153,6 +158,9 @@ const loadCard = async (
 }
 
 const loadNote = async () => {
+  const requestID = nextNoteRequestID()
+  latestNoteRequestID = requestID
+
   // 切换 Note 时先清空旧 TOC，避免加载期间显示上一篇目录。
   headings.value = []
   activeHeadingId.value = ''
@@ -160,18 +168,38 @@ const loadNote = async () => {
 
   if (!noteId.value) {
     noteData.value = null
+    loadingNote.value = false
     return
   }
 
   loadingNote.value = true
 
   try {
-    noteData.value = await getNote(
+    const result = await getNote(
         cardId.value,
         noteId.value,
+        requestID,
     )
+
+    // 过期请求不允许更新当前文档。
+    if (requestID !== latestNoteRequestID) {
+      return
+    }
+
+    noteData.value = result
+  } catch (error) {
+    // 忽略过期请求产生的异常。
+    if (requestID !== latestNoteRequestID) {
+      return
+    }
+
+    noteData.value = null
+    console.error('Failed to load note:', error)
   } finally {
-    loadingNote.value = false
+    // 只有最新请求才能结束加载状态。
+    if (requestID === latestNoteRequestID) {
+      loadingNote.value = false
+    }
   }
 }
 
@@ -374,6 +402,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+
+  // 使当前组件所有未完成的 Note 请求失效。
+  latestNoteRequestID = 0
+
   document.removeEventListener(
       'pointerdown',
       handlePointerDown,

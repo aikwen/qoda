@@ -17,8 +17,8 @@ export function GetCards(): $CancellablePromise<$models.CardSummary[] | null> {
     return $Call.ByID(1118661205);
 }
 
-export function GetNote(cardID: string, noteID: string): $CancellablePromise<$models.Note | null> {
-    return $Call.ByID(2196904018, cardID, noteID);
+export function GetNote(cardID: string, noteID: string, requestID: number): $CancellablePromise<$models.Note | null> {
+    return $Call.ByID(2196904018, cardID, noteID, requestID);
 }
 
 export function SearchCards(query: string): $CancellablePromise<$models.CardSummary[] | null> {
