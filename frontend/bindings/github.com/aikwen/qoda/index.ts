@@ -3,9 +3,11 @@
 
 import * as ConfigService from "./configservice.js";
 import * as FileExplorerService from "./fileexplorerservice.js";
+import * as ShortcutConfigService from "./shortcutconfigservice.js";
 export {
     ConfigService,
-    FileExplorerService
+    FileExplorerService,
+    ShortcutConfigService
 };
 
 export type {

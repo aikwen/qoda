@@ -7,6 +7,7 @@ import (
 	"github.com/aikwen/qoda/internal/render"
 	"github.com/aikwen/qoda/internal/workspace"
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/w32"
 )
 
@@ -18,6 +19,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	renderService := render.New()
 	defer renderService.Close()
 
@@ -75,21 +77,43 @@ func main() {
 		},
 	)
 
-	// Qoda 常驻后台，通过全局快捷键切换主窗口。
-	if err := app.GlobalShortcut.Register(
-		"Ctrl+Alt+9",
+	shortcutService := NewShortcutService(
+		app,
 		func() {
 			toggleWindow(
 				app,
 				window,
 			)
 		},
-	); err != nil {
-		log.Fatalf(
-			"register global shortcut Ctrl+Alt+9: %v",
-			err,
+	)
+
+	shortcutConfigService :=
+		NewShortcutConfigService(
+			shortcutService,
+			configService,
 		)
-	}
+
+	app.RegisterService(
+		application.NewService(
+			shortcutConfigService,
+		),
+	)
+
+	app.Event.OnApplicationEvent(
+		events.Common.ApplicationStarted,
+		func(e *application.ApplicationEvent) {
+			config := configService.GetConfig()
+
+			if err := shortcutService.Init(
+				config.Shortcut,
+			); err != nil {
+				log.Printf(
+					"initialize global shortcut: %v",
+					err,
+				)
+			}
+		},
+	)
 
 	setupTray(
 		app,

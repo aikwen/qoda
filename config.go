@@ -15,6 +15,7 @@ const configDirName = "qoda"
 
 type Config struct {
 	Workspace string `json:"workspace"`
+	Shortcut  string `json:"shortcut"`
 }
 
 type ConfigService struct {
@@ -63,6 +64,7 @@ func NewConfigService() (*ConfigService, error) {
 func (s *ConfigService) GetConfig() Config {
 	return Config{
 		Workspace: appstate.GetWorkspace(),
+		Shortcut:  appstate.GetShortcut(),
 	}
 }
 
@@ -84,6 +86,9 @@ func (s *ConfigService) UpdateConfig(
 
 		next.Workspace = value
 
+	case "shortcut":
+		next.Shortcut = value
+
 	default:
 		return fmt.Errorf(
 			"unknown config: %s",
@@ -103,6 +108,10 @@ func (s *ConfigService) UpdateConfig(
 		next.Workspace,
 	)
 
+	appstate.SetShortcut(
+		next.Shortcut,
+	)
+
 	return nil
 }
 
@@ -114,6 +123,10 @@ func (s *ConfigService) load() error {
 
 	appstate.SetWorkspace(
 		config.Workspace,
+	)
+
+	appstate.SetShortcut(
+		config.Shortcut,
 	)
 
 	return nil

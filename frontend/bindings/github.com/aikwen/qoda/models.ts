@@ -3,4 +3,5 @@
 
 export interface Config {
     "workspace": string;
+    "shortcut": string;
 }

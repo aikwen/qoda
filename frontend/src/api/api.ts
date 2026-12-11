@@ -1,6 +1,7 @@
 import {
     ConfigService,
     FileExplorerService,
+    ShortcutConfigService,
 } from '../../bindings/github.com/aikwen/qoda/index.js'
 
 import {
@@ -12,6 +13,7 @@ let noteRequestID = 0
 export function nextNoteRequestID(): number {
     return ++noteRequestID
 }
+
 export async function getConfig() {
     return ConfigService.GetConfig()
 }
@@ -22,6 +24,14 @@ export async function updateConfig(
 ) {
     return ConfigService.UpdateConfig(
         name,
+        value,
+    )
+}
+
+export async function updateShortcut(
+    value: string,
+) {
+    return ShortcutConfigService.UpdateShortcut(
         value,
     )
 }

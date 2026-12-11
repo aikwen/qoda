@@ -8,6 +8,7 @@ import {
   getConfig,
   selectWorkspace,
   updateConfig,
+  updateShortcut,
 } from '../api/api'
 
 const emit = defineEmits<{
@@ -15,11 +16,20 @@ const emit = defineEmits<{
   saved: []
 }>()
 
+const defaultShortcut = 'Ctrl+Alt+9'
+
 const workspace = ref('')
+const shortcut = ref('')
+
+const recordingShortcut = ref(false)
 
 const loading = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
+
+const shortcutDisplay = () => {
+  return shortcut.value || defaultShortcut
+}
 
 const loadConfig = async () => {
   loading.value = true
@@ -29,6 +39,7 @@ const loadConfig = async () => {
     const config = await getConfig()
 
     workspace.value = config.workspace ?? ''
+    shortcut.value = config.shortcut ?? ''
   } catch (error) {
     errorMessage.value =
         error instanceof Error
@@ -59,6 +70,84 @@ const handleSelectWorkspace = async () => {
   }
 }
 
+const startShortcutRecording = () => {
+  recordingShortcut.value = true
+}
+
+const handleShortcutKeydown = (
+    event: KeyboardEvent,
+) => {
+  if (!recordingShortcut.value) {
+    return
+  }
+
+  event.preventDefault()
+  event.stopPropagation()
+
+  // Escape 取消本次录制。
+  if (event.key === 'Escape') {
+    recordingShortcut.value = false
+    return
+  }
+
+  // 单独按 modifier 时继续等待主键。
+  if (
+      event.key === 'Control' ||
+      event.key === 'Alt' ||
+      event.key === 'Shift' ||
+      event.key === 'Meta'
+  ) {
+    return
+  }
+
+  const modifiers: string[] = []
+
+  if (event.ctrlKey) {
+    modifiers.push('Ctrl')
+  }
+
+  if (event.altKey) {
+    modifiers.push('Alt')
+  }
+
+  if (event.shiftKey) {
+    modifiers.push('Shift')
+  }
+
+  if (event.metaKey) {
+    modifiers.push('Super')
+  }
+
+  // 全局快捷键至少要求一个修饰键。
+  if (modifiers.length === 0) {
+    errorMessage.value =
+        '快捷键至少需要包含 Ctrl、Alt、Shift 或 Win。'
+    return
+  }
+
+  let key = event.key
+
+  if (key === ' ') {
+    key = 'Space'
+  } else if (key.length === 1) {
+    key = key.toUpperCase()
+  }
+
+  shortcut.value = [
+    ...modifiers,
+    key,
+  ].join('+')
+
+  recordingShortcut.value = false
+  errorMessage.value = ''
+}
+
+const resetShortcut = () => {
+  shortcut.value = ''
+  recordingShortcut.value = false
+  errorMessage.value = ''
+}
+
 const handleSave = async () => {
   saving.value = true
   errorMessage.value = ''
@@ -67,6 +156,10 @@ const handleSave = async () => {
     await updateConfig(
         'workspace',
         workspace.value.trim(),
+    )
+
+    await updateShortcut(
+        shortcut.value,
     )
 
     emit('saved')
@@ -240,10 +333,113 @@ onMounted(() => {
             </div>
           </section>
 
-          <!--
-            后续配置项继续追加在这里。
-            中间区域独立滚动，Header 和 Footer 保持固定。
-          -->
+          <!-- Global Shortcut -->
+          <section>
+            <div class="mb-3">
+              <h3
+                  class="
+                  text-sm
+                  font-medium
+                  text-neutral-900
+                "
+              >
+                全局快捷键
+              </h3>
+
+              <p
+                  class="
+                  mt-1
+                  text-xs
+                  leading-5
+                  text-neutral-500
+                "
+              >
+                用于快速显示或隐藏 Qoda。
+              </p>
+            </div>
+
+            <div
+                class="
+                flex
+                items-center
+                gap-2
+              "
+            >
+              <button
+                  type="button"
+                  class="
+                  flex h-9 min-w-0 flex-1
+                  items-center
+                  rounded-lg
+                  border border-neutral-300
+                  bg-white
+                  px-3
+                  text-left
+                  text-sm
+                  text-neutral-800
+                  outline-none
+                  transition
+                  hover:bg-neutral-50
+                  focus:border-neutral-400
+                  focus:ring-2
+                  focus:ring-black/[0.03]
+                "
+                  :class="
+                  recordingShortcut
+                    ? 'border-neutral-400 ring-2 ring-black/[0.03]'
+                    : ''
+                "
+                  :disabled="saving"
+                  @click="startShortcutRecording"
+                  @keydown="handleShortcutKeydown"
+              >
+                <span
+                    v-if="recordingShortcut"
+                    class="text-neutral-400"
+                >
+                  请按下快捷键...
+                </span>
+
+                <span v-else>
+                  {{ shortcutDisplay() }}
+                </span>
+              </button>
+
+              <button
+                  type="button"
+                  class="
+                  h-9 shrink-0
+                  rounded-lg
+                  px-3
+                  text-sm
+                  text-neutral-500
+                  transition-colors
+                  hover:bg-neutral-100
+                  hover:text-neutral-800
+                  disabled:cursor-not-allowed
+                  disabled:opacity-50
+                "
+                  :disabled="
+                  saving ||
+                  shortcut === ''
+                "
+                  @click="resetShortcut"
+              >
+                恢复默认
+              </button>
+            </div>
+
+            <p
+                v-if="shortcut === ''"
+                class="
+                mt-2
+                text-xs
+                text-neutral-400
+              "
+            >
+              当前使用默认快捷键 Ctrl+Alt+9。
+            </p>
+          </section>
         </div>
       </div>
 
