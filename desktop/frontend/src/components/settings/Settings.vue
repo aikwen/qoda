@@ -1,17 +1,65 @@
 <script setup lang="ts">
-import { X, FolderOpen, ExternalLink } from 'lucide-vue-next'
+import {ref} from 'vue'
+import {ExternalLink, FolderOpen, X} from 'lucide-vue-next'
 
 defineProps<{
   dataPath: string
   shortcut: string
+  shortcutSaving: boolean
+  shortcutError: string
 }>()
 
 const emit = defineEmits<{
   close: []
   browse: []
-  editShortcut: []
+  editShortcut: [shortcut: string]
   openRepository: []
 }>()
+
+const recording = ref(false)
+
+// 捕获快捷键组合。
+function captureShortcut(event: KeyboardEvent) {
+  if (!recording.value) return
+
+  event.preventDefault()
+  event.stopPropagation()
+
+  if (event.repeat) return
+
+  if (event.key === 'Escape') {
+    recording.value = false
+    return
+  }
+
+  const keys: string[] = []
+
+  if (event.ctrlKey) keys.push('Ctrl')
+  if (event.altKey) keys.push('Alt')
+  if (event.shiftKey) keys.push('Shift')
+
+  // 至少包含 Ctrl 或 Alt 修饰键。
+  if (!event.ctrlKey && !event.altKey) return
+
+  // 暂时支持字母、数字和 F1-F12。
+  let key: string
+
+  if (/^Key[A-Z]$/.test(event.code)) {
+    key = event.code.slice(3)
+  } else if (/^Digit[0-9]$/.test(event.code)) {
+    key = event.code.slice(5)
+  } else if (/^F([1-9]|1[0-2])$/.test(event.code)) {
+    key = event.code
+  } else {
+    return
+  }
+
+  keys.push(key)
+
+  recording.value = false
+
+  emit('editShortcut', keys.join('+'))
+}
 </script>
 
 <template>
@@ -42,7 +90,7 @@ const emit = defineEmits<{
               class="cursor-pointer rounded-md p-1 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
               @click="emit('close')"
           >
-            <X :size="18" />
+            <X :size="18"/>
           </button>
         </header>
 
@@ -73,7 +121,7 @@ const emit = defineEmits<{
                   class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 transition-colors hover:bg-zinc-300"
                   @click="emit('browse')"
               >
-                <FolderOpen :size="14" />
+                <FolderOpen :size="14"/>
                 Browse
               </button>
             </div>
@@ -86,16 +134,36 @@ const emit = defineEmits<{
             </h3>
 
             <div class="flex items-center justify-between gap-3 rounded-lg bg-zinc-100 p-3">
-              <span class="text-sm text-zinc-800">
-                Toggle window
-              </span>
+    <span class="text-sm text-zinc-800">
+      Toggle window
+    </span>
 
               <button
-                  class="shrink-0 cursor-pointer rounded-md bg-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 transition-colors hover:bg-zinc-300"
-                  @click="emit('editShortcut')"
+                  :disabled="shortcutSaving"
+                  :aria-pressed="recording"
+                  class="shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-xs transition-colors disabled:cursor-default disabled:opacity-60"
+                  :class="recording
+          ? 'bg-zinc-300 text-zinc-900'
+          : 'bg-zinc-200 text-zinc-600 hover:bg-zinc-300'"
+                  @click="recording = !recording"
+                  @keydown="captureShortcut"
+                  @blur="recording = false"
               >
-                {{ shortcut }}
+                {{
+                  shortcutSaving
+                      ? 'Saving...'
+                      : recording
+                          ? 'Press shortcut...'
+                          : shortcut
+                }}
               </button>
+            </div>
+
+            <div
+                v-if="shortcutError"
+                class="mt-2 px-1 text-xs text-red-500"
+            >
+              {{ shortcutError }}
             </div>
           </section>
 
@@ -115,7 +183,7 @@ const emit = defineEmits<{
                   @click="emit('openRepository')"
               >
                 GitHub
-                <ExternalLink :size="12" />
+                <ExternalLink :size="12"/>
               </button>
             </div>
           </section>

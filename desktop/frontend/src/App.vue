@@ -5,8 +5,10 @@ import Reader from './components/reader/Reader.vue'
 import BottomBar from './components/bottom-bar/BottomBar.vue'
 import Settings from './components/settings/Settings.vue'
 
+
 import {
   getSettings,
+  setShortcut,
   type SettingsConfig,
 } from './api/settings'
 
@@ -14,6 +16,30 @@ const currentPath = ref('dev/toolkit.adoc')
 const refreshVersion = ref(0)
 const rendering = ref(false)
 const settingsOpen = ref(false)
+
+const shortcutSaving = ref(false)
+const shortcutError = ref('')
+
+// 修改全局快捷键，成功后更新配置状态。
+async function updateShortcut(shortcut: string) {
+  if (shortcutSaving.value) return
+
+  shortcutError.value = ''
+
+  if (settings.value.shortcut === shortcut) return
+
+  shortcutSaving.value = true
+
+  try {
+    await setShortcut(shortcut)
+
+    settings.value.shortcut = shortcut
+  } catch (error) {
+    shortcutError.value = String(error)
+  } finally {
+    shortcutSaving.value = false
+  }
+}
 
 const settings = ref<SettingsConfig>({
   dataPath: '',
@@ -62,7 +88,10 @@ onMounted(loadSettings)
         v-if="settingsOpen"
         :data-path="settings.dataPath"
         :shortcut="settings.shortcut"
+        :shortcut-saving="shortcutSaving"
+        :shortcut-error="shortcutError"
         @close="settingsOpen = false"
+        @edit-shortcut="updateShortcut"
     />
   </div>
 </template>
