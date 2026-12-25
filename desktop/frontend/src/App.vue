@@ -17,7 +17,7 @@ function refreshDocument() {
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col overflow-hidden bg-white text-zinc-800">
+  <div class="flex h-full w-full flex-col overflow-hidden bg-[#e7e8ec] px-2 pt-2 text-zinc-800">
     <Reader
         :path="currentPath"
         :refresh-version="refreshVersion"

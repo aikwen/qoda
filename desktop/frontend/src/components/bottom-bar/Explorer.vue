@@ -80,18 +80,18 @@ onMounted(() => {
 
 <template>
   <div
-      class="grid h-56 w-80 max-w-[calc(100vw-16px)] grid-cols-[112px_minmax(0,1fr)] overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg"
+      class="grid h-56 w-80 max-w-[calc(100vw-16px)] grid-cols-[112px_minmax(0,1fr)] overflow-hidden rounded-lg bg-[#e7e8ec] p-1 shadow-lg"
   >
     <!-- Directories -->
-    <div class="explorer-scroll min-h-0 overflow-y-auto border-r border-zinc-200 bg-zinc-50 p-1">
+    <div class="explorer-scroll min-h-0 overflow-y-auto p-1">
       <button
           v-for="dir in directories"
           :key="dir.path"
           :title="dir.name"
-          class="flex w-full cursor-pointer items-center justify-between rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-zinc-200/60"
+          class="flex w-full cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition-colors"
           :class="activeDirectory === dir.path
-          ? 'bg-zinc-200 font-medium text-zinc-900'
-          : 'text-zinc-600'"
+            ? 'bg-black/5 font-medium text-zinc-900'
+            : 'text-zinc-600 hover:bg-black/5'"
           @click="selectDirectory(dir.path)"
       >
         <span class="truncate">{{ dir.name }}</span>
@@ -105,15 +105,17 @@ onMounted(() => {
     </div>
 
     <!-- Documents -->
-    <div class="explorer-scroll min-h-0 overflow-y-auto p-1">
+    <div
+        class="explorer-scroll min-h-0 overflow-y-auto rounded-md bg-white p-1"
+    >
       <button
           v-for="doc in documents"
           :key="doc.path"
           :title="doc.name"
-          class="block w-full cursor-pointer truncate rounded px-2 py-1.5 text-left text-xs transition-colors hover:bg-zinc-100"
+          class="block w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-xs transition-colors"
           :class="currentPath === doc.path
-          ? 'bg-zinc-100 font-medium text-zinc-900'
-          : 'text-zinc-600'"
+            ? 'bg-zinc-100 font-medium text-zinc-900'
+            : 'text-zinc-600 hover:bg-zinc-50'"
           @click="selectDocument(doc.path)"
       >
         {{ doc.name.replace(/\.adoc$/, '') }}

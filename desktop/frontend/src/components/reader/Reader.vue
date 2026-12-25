@@ -27,6 +27,7 @@ let requestId = 0
 let frameDocument: Document | null = null
 let frameWindow: Window | null = null
 let animationFrame = 0
+let selectedScrollTop: number | null = null
 
 // 正文滚动条样式，与用户的文档样式独立。
 const scrollbarStyle = `
@@ -155,7 +156,6 @@ function updateActiveHeading() {
 
   const scrollingElement = frameDocument?.scrollingElement
 
-  // 滚动到底部时激活最后一个章节。
   if (scrollingElement) {
     const {
       scrollTop,
@@ -163,6 +163,16 @@ function updateActiveHeading() {
       clientHeight,
     } = scrollingElement
 
+    // 正文位置未发生变化时，保留用户主动选择的章节。
+    if (selectedScrollTop !== null) {
+      if (Math.abs(scrollTop - selectedScrollTop) < 0.5) {
+        return
+      }
+
+      selectedScrollTop = null
+    }
+
+    // 滚动到底部时激活最后一个章节。
     if (
         scrollHeight > clientHeight &&
         scrollTop + clientHeight >= scrollHeight - 2
@@ -187,12 +197,22 @@ function updateActiveHeading() {
   activeIndex.value = index
 }
 
-// 跳转至指定章节。
-function scrollToHeading(heading: Heading) {
+// 高亮指定章节，并将正文滚动至对应位置。
+function scrollToHeading(index: number) {
+  const heading = headings.value[index]
+
+  if (!heading) return
+
+  activeIndex.value = index
+
   heading.element.scrollIntoView({
-    behavior: 'smooth',
+    behavior: 'instant',
     block: 'start',
   })
+
+  // 记录实际滚动位置，避免自动高亮覆盖当前选择。
+  selectedScrollTop =
+      frameDocument?.scrollingElement?.scrollTop ?? null
 }
 
 // 保证当前章节在左侧目录的可视范围内。
@@ -220,6 +240,7 @@ function unbindFrameEvents() {
 
   frameDocument = null
   frameWindow = null
+  selectedScrollTop = null
 
   if (animationFrame) {
     cancelAnimationFrame(animationFrame)
@@ -251,11 +272,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="flex min-h-0 flex-1 overflow-hidden">
+  <main class="flex min-h-0 flex-1 overflow-hidden rounded-lg bg-white">
     <!-- Outline -->
     <aside
         ref="outline"
-        class="outline-scroll w-52 shrink-0 overflow-y-auto border-r border-zinc-200 bg-zinc-50 px-2 py-4"
+        class="select-none outline-scroll w-52 shrink-0 overflow-x-hidden overflow-y-auto px-3 py-4"
     >
       <div class="mb-3 px-2 text-xs font-medium text-zinc-400">
         CONTENTS
@@ -270,11 +291,11 @@ onBeforeUnmount(() => {
             :style="{
               paddingLeft: `${8 + (heading.level - 2) * 12}px`
             }"
-            class="block w-full cursor-pointer truncate rounded py-1.5 pr-2 text-left text-xs transition-colors"
+            class="block w-full cursor-pointer truncate rounded-md py-1.5 pr-2 text-left text-xs transition-colors"
             :class="activeIndex === index
-              ? 'bg-zinc-200 font-medium text-zinc-900'
-              : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
-            @click="scrollToHeading(heading)"
+              ? 'bg-zinc-100 font-medium text-zinc-900'
+              : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'"
+            @click="scrollToHeading(index)"
         >
           {{ heading.title }}
         </button>

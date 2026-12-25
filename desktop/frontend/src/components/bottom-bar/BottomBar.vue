@@ -26,7 +26,7 @@ function selectDocument(path: string) {
 
 <template>
   <footer
-      class="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-zinc-200 bg-zinc-50 px-2 select-none"
+      class="relative z-10 flex h-7 shrink-0 items-center gap-2 px-2 select-none"
   >
     <!-- Dismiss Layer -->
     <div
@@ -57,8 +57,8 @@ function selectDocument(path: string) {
       <button
           title="Explorer"
           :aria-expanded="explorerOpen"
-          class="relative z-30 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
-          :class="{ 'bg-zinc-200 text-zinc-900': explorerOpen }"
+          class="relative z-30 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
+          :class="{ 'bg-black/5 text-zinc-900': explorerOpen }"
           @click="explorerOpen = !explorerOpen"
       >
         <ListTree :size="16" />
@@ -66,7 +66,7 @@ function selectDocument(path: string) {
 
       <button
           title="Refresh"
-          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
           @click="emit('refresh')"
       >
         <RefreshCw :size="16" />
@@ -74,14 +74,14 @@ function selectDocument(path: string) {
 
       <button
           title="Settings"
-          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
       >
         <Settings :size="16" />
       </button>
     </div>
 
     <!-- Separator -->
-    <div class="h-3 w-px shrink-0 bg-zinc-300" />
+    <div class="h-3 w-px shrink-0 bg-black/10" />
 
     <!-- Document Path -->
     <div class="min-w-0 flex-1 truncate text-xs text-zinc-500">
