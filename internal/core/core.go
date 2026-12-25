@@ -12,7 +12,10 @@ import (
 	"github.com/aikwen/qoda/internal/render"
 )
 
-var ErrClosed = errors.New("core is closed")
+var (
+	ErrClosed = errors.New("core is closed")
+	ErrNoData = errors.New("data directory is not configured")
+)
 
 // dataState 管理当前数据根目录及其生命周期。
 type dataState struct {
@@ -26,20 +29,33 @@ type Core struct {
 	mu       sync.RWMutex
 	data     *dataState
 	renderer *render.Service
+	closed   bool
 }
 
-// New 根据 dataPath 初始化 Core。
+// New 初始化 Core 及渲染服务。
+// dataPath 为空时不打开数据目录，后续可通过 SetDataPath 设置。
 // opts 用于覆盖 Render Service 的默认配置。
 func New(dataPath string, opts ...render.Option) (*Core, error) {
-	data, err := openDataState(dataPath)
-	if err != nil {
-		return nil, err
+	var data *dataState
+
+	if dataPath != "" {
+		state, err := openDataState(dataPath)
+		if err != nil {
+			return nil, err
+		}
+
+		data = state
 	}
 
 	renderer, err := render.New(opts...)
 	if err != nil {
-		_ = data.close()
-		return nil, fmt.Errorf("initialize renderer: %w", err)
+		if data != nil {
+			_ = data.close()
+		}
+
+		return nil, fmt.Errorf(
+			"initialize renderer: %w", err,
+		)
 	}
 
 	return &Core{
@@ -58,7 +74,7 @@ func (c *Core) DataPath() (string, error) {
 	return data.root.Name(), nil
 }
 
-// SetDataPath 切换当前数据根目录。
+// SetDataPath 设置或切换当前数据根目录。
 // 新目录打开失败时保留原目录。
 // 切换时取消旧目录关联的渲染请求，不重启渲染服务或清空缓存。
 func (c *Core) SetDataPath(dataPath string) error {
@@ -70,7 +86,7 @@ func (c *Core) SetDataPath(dataPath string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.data == nil {
+	if c.closed {
 		_ = data.close()
 		return ErrClosed
 	}
@@ -78,8 +94,13 @@ func (c *Core) SetDataPath(dataPath string) error {
 	oldData := c.data
 	c.data = data
 
-	if err := oldData.close(); err != nil {
-		log.Printf("close previous data root: %v", err)
+	if oldData != nil {
+		if err := oldData.close(); err != nil {
+			log.Printf(
+				"close previous data root: %v",
+				err,
+			)
+		}
 	}
 
 	return nil
@@ -151,23 +172,32 @@ func (c *Core) Render(
 	)
 }
 
-// Close 关闭 Core，取消当前目录的渲染请求，
+// Close 关闭 Core，取消当前目录关联的渲染请求，
 // 等待渲染服务退出后释放数据根目录，允许重复调用。
 func (c *Core) Close() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.data == nil {
+	if c.closed {
 		return nil
 	}
+
+	c.closed = true
 
 	data := c.data
 	c.data = nil
 
-	data.cancel()
+	if data != nil {
+		data.cancel()
+	}
+
 	c.renderer.Close()
 
-	return data.root.Close()
+	if data != nil {
+		return data.root.Close()
+	}
+
+	return nil
 }
 
 // getData 获取当前数据目录及其生命周期状态。
@@ -176,8 +206,12 @@ func (c *Core) getData() (*dataState, error) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	if c.data == nil {
+	if c.closed {
 		return nil, ErrClosed
+	}
+
+	if c.data == nil {
+		return nil, ErrNoData
 	}
 
 	return c.data, nil
