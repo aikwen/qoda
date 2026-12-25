@@ -135,12 +135,8 @@ onMounted(() => {
 }
 
 .explorer-scroll::-webkit-scrollbar-thumb {
-  background: transparent;
+  background: #e4e4e7;
   border-radius: 999px;
-}
-
-.explorer-scroll:hover::-webkit-scrollbar-thumb {
-  background: #d4d4d8;
 }
 
 .explorer-scroll::-webkit-scrollbar-thumb:hover {

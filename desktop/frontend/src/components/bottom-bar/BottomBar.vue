@@ -16,6 +16,7 @@ defineProps<{
 const emit = defineEmits<{
   select: [path: string]
   refresh: []
+  settings: []
 }>()
 
 const explorerOpen = ref(false)
@@ -80,6 +81,7 @@ function selectDocument(path: string) {
       <button
           title="Settings"
           class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
+          @click="explorerOpen = false; emit('settings')"
       >
         <Settings :size="16" />
       </button>

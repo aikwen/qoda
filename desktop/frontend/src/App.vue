@@ -1,13 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 
 import Reader from './components/reader/Reader.vue'
 import BottomBar from './components/bottom-bar/BottomBar.vue'
+import Settings from './components/settings/Settings.vue'
+
+import {
+  getSettings,
+  type SettingsConfig,
+} from './api/settings'
 
 const currentPath = ref('dev/toolkit.adoc')
 const refreshVersion = ref(0)
-
 const rendering = ref(false)
+const settingsOpen = ref(false)
+
+const settings = ref<SettingsConfig>({
+  dataPath: '',
+  shortcut: '',
+})
+
+// 加载应用配置。
+async function loadSettings() {
+  try {
+    settings.value = await getSettings()
+  } catch (error) {
+    console.error('Failed to load settings:', error)
+  }
+}
 
 function selectDocument(path: string) {
   currentPath.value = path
@@ -18,6 +38,8 @@ function refreshDocument() {
 
   refreshVersion.value++
 }
+
+onMounted(loadSettings)
 </script>
 
 <template>
@@ -33,6 +55,14 @@ function refreshDocument() {
         :current-path="currentPath"
         @select="selectDocument"
         @refresh="refreshDocument"
+        @settings="settingsOpen = true"
+    />
+
+    <Settings
+        v-if="settingsOpen"
+        :data-path="settings.dataPath"
+        :shortcut="settings.shortcut"
+        @close="settingsOpen = false"
     />
   </div>
 </template>
