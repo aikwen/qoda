@@ -34,7 +34,7 @@ func listDocuments(root *os.Root, dir string) ([]Document, error) {
 
 		name := entry.Name()
 
-		if !strings.EqualFold(path.Ext(name), ".adoc") {
+		if path.Ext(name) != ".adoc" {
 			continue
 		}
 
