@@ -1,0 +1,326 @@
+<script setup lang="ts">
+import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { render } from '../../api/render'
+import { readStyle } from '../../api/style'
+
+interface Heading {
+  title: string
+  level: number
+  element: HTMLHeadingElement
+}
+
+const props = defineProps<{
+  path: string
+  refreshVersion: number
+}>()
+
+const frame = ref<HTMLIFrameElement | null>(null)
+const outline = ref<HTMLElement | null>(null)
+
+const html = ref('')
+const frameVersion = ref(0)
+const headings = shallowRef<Heading[]>([])
+const activeIndex = ref(-1)
+const errorMessage = ref('')
+
+let requestId = 0
+let frameDocument: Document | null = null
+let frameWindow: Window | null = null
+let animationFrame = 0
+
+// 正文滚动条样式，与用户的文档样式独立。
+const scrollbarStyle = `
+  html {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  html::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  html:hover::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
+  }
+`
+
+// 加载文档及样式，仅应用最近一次渲染请求的结果。
+async function loadDocument(force = false) {
+  const id = ++requestId
+
+  errorMessage.value = ''
+
+  try {
+    const [content, css] = await Promise.all([
+      render(props.path, force),
+      readStyle(),
+    ])
+
+    if (id !== requestId) return
+
+    unbindFrameEvents()
+
+    headings.value = []
+    activeIndex.value = -1
+
+    html.value = `
+      <!DOCTYPE html>
+      <html lang="zh-CN">
+        <head>
+          <meta charset="UTF-8">
+          <style>${css}</style>
+          <style>${scrollbarStyle}</style>
+        </head>
+        <body>${content}</body>
+      </html>
+    `
+
+    frameVersion.value++
+  } catch (error) {
+    if (id !== requestId) return
+
+    unbindFrameEvents()
+
+    headings.value = []
+    activeIndex.value = -1
+    errorMessage.value = String(error)
+  }
+}
+
+// 提取正文目录，并监听 iframe 的滚动事件。
+function loadOutline() {
+  unbindFrameEvents()
+
+  const doc = frame.value?.contentDocument
+  const win = frame.value?.contentWindow
+
+  if (!doc || !win) {
+    headings.value = []
+    activeIndex.value = -1
+    return
+  }
+
+  headings.value = Array.from(
+      doc.querySelectorAll<HTMLHeadingElement>(
+          'h2, h3, h4, h5, h6'
+      )
+  ).map(element => ({
+    title: element.textContent?.trim() ?? '',
+    level: Number(element.tagName.slice(1)),
+    element,
+  }))
+
+  frameDocument = doc
+  frameWindow = win
+
+  doc.addEventListener('scroll', handleScroll, {
+    passive: true,
+  })
+
+  win.addEventListener('resize', handleScroll)
+
+  updateActiveHeading()
+}
+
+// 将高频滚动事件合并到下一帧处理。
+function handleScroll() {
+  if (animationFrame) return
+
+  animationFrame = requestAnimationFrame(() => {
+    animationFrame = 0
+    updateActiveHeading()
+  })
+}
+
+// 最后一个越过激活线的标题为当前章节。
+function updateActiveHeading() {
+  if (!headings.value.length) {
+    activeIndex.value = -1
+    return
+  }
+
+  const scrollingElement = frameDocument?.scrollingElement
+
+  // 滚动到底部时激活最后一个章节。
+  if (scrollingElement) {
+    const {
+      scrollTop,
+      scrollHeight,
+      clientHeight,
+    } = scrollingElement
+
+    if (
+        scrollHeight > clientHeight &&
+        scrollTop + clientHeight >= scrollHeight - 2
+    ) {
+      activeIndex.value = headings.value.length - 1
+      return
+    }
+  }
+
+  const threshold = 100
+  let index = 0
+
+  for (let i = 0; i < headings.value.length; i++) {
+    const top =
+        headings.value[i]!.element.getBoundingClientRect().top
+
+    if (top > threshold) break
+
+    index = i
+  }
+
+  activeIndex.value = index
+}
+
+// 跳转至指定章节。
+function scrollToHeading(heading: Heading) {
+  heading.element.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start',
+  })
+}
+
+// 保证当前章节在左侧目录的可视范围内。
+function scrollToActiveOutline() {
+  const container = outline.value
+
+  if (!container || activeIndex.value < 0) return
+
+  const element = container.querySelector<HTMLElement>(
+      `[data-index="${activeIndex.value}"]`
+  )
+
+  if (!element) return
+
+  element.scrollIntoView({
+    behavior: 'auto',
+    block: 'nearest',
+  })
+}
+
+// 释放旧文档绑定的事件。
+function unbindFrameEvents() {
+  frameDocument?.removeEventListener('scroll', handleScroll)
+  frameWindow?.removeEventListener('resize', handleScroll)
+
+  frameDocument = null
+  frameWindow = null
+
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame)
+    animationFrame = 0
+  }
+}
+
+watch(
+    () => props.path,
+    () => loadDocument(),
+    { immediate: true }
+)
+
+watch(
+    () => props.refreshVersion,
+    () => loadDocument(true)
+)
+
+watch(
+    activeIndex,
+    scrollToActiveOutline,
+    { flush: 'post' }
+)
+
+onBeforeUnmount(() => {
+  requestId++
+  unbindFrameEvents()
+})
+</script>
+
+<template>
+  <main class="flex min-h-0 flex-1 overflow-hidden">
+    <!-- Outline -->
+    <aside
+        ref="outline"
+        class="outline-scroll w-52 shrink-0 overflow-y-auto border-r border-zinc-200 bg-zinc-50 px-2 py-4"
+    >
+      <div class="mb-3 px-2 text-xs font-medium text-zinc-400">
+        CONTENTS
+      </div>
+
+      <nav class="flex flex-col gap-0.5">
+        <button
+            v-for="(heading, index) in headings"
+            :key="index"
+            :data-index="index"
+            :title="heading.title"
+            :style="{
+              paddingLeft: `${8 + (heading.level - 2) * 12}px`
+            }"
+            class="block w-full cursor-pointer truncate rounded py-1.5 pr-2 text-left text-xs transition-colors"
+            :class="activeIndex === index
+              ? 'bg-zinc-200 font-medium text-zinc-900'
+              : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'"
+            @click="scrollToHeading(heading)"
+        >
+          {{ heading.title }}
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Document -->
+    <div
+        v-if="errorMessage"
+        class="min-w-0 flex-1 overflow-auto p-6 text-sm text-red-500"
+    >
+      {{ errorMessage }}
+    </div>
+
+    <iframe
+        v-else-if="html"
+        :key="frameVersion"
+        ref="frame"
+        title="Note"
+        :srcdoc="html"
+        sandbox="allow-same-origin"
+        class="min-w-0 flex-1 border-0 bg-white"
+        @load="loadOutline"
+    />
+  </main>
+</template>
+
+<style scoped>
+.outline-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.outline-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.outline-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.outline-scroll:hover::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+}
+
+.outline-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+</style>

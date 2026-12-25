@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  ListTree,
+  RefreshCw,
+  Settings,
+} from 'lucide-vue-next'
+
+import Explorer from './Explorer.vue'
+
+defineProps<{
+  currentPath: string
+}>()
+
+const emit = defineEmits<{
+  select: [path: string]
+  refresh: []
+}>()
+
+const explorerOpen = ref(false)
+
+function selectDocument(path: string) {
+  emit('select', path)
+}
+</script>
+
+<template>
+  <footer
+      class="relative z-10 flex h-7 shrink-0 items-center gap-2 border-t border-zinc-200 bg-zinc-50 px-2 select-none"
+  >
+    <!-- Dismiss Layer -->
+    <div
+        v-if="explorerOpen"
+        class="fixed inset-0 z-10"
+        @click="explorerOpen = false"
+    />
+
+    <!-- Explorer -->
+    <Transition
+        enter-active-class="transition duration-100 ease-out"
+        enter-from-class="translate-y-1 opacity-0"
+        enter-to-class="translate-y-0 opacity-100"
+        leave-active-class="transition duration-100 ease-in"
+        leave-from-class="translate-y-0 opacity-100"
+        leave-to-class="translate-y-1 opacity-0"
+    >
+      <Explorer
+          v-if="explorerOpen"
+          :current-path="currentPath"
+          class="absolute bottom-full left-2 z-20 mb-1.5"
+          @select="selectDocument"
+      />
+    </Transition>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-1">
+      <button
+          title="Explorer"
+          :aria-expanded="explorerOpen"
+          class="relative z-30 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+          :class="{ 'bg-zinc-200 text-zinc-900': explorerOpen }"
+          @click="explorerOpen = !explorerOpen"
+      >
+        <ListTree :size="16" />
+      </button>
+
+      <button
+          title="Refresh"
+          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+          @click="emit('refresh')"
+      >
+        <RefreshCw :size="16" />
+      </button>
+
+      <button
+          title="Settings"
+          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+      >
+        <Settings :size="16" />
+      </button>
+    </div>
+
+    <!-- Separator -->
+    <div class="h-3 w-px shrink-0 bg-zinc-300" />
+
+    <!-- Document Path -->
+    <div class="min-w-0 flex-1 truncate text-xs text-zinc-500">
+      {{ currentPath }}
+    </div>
+  </footer>
+</template>
