@@ -64,8 +64,11 @@ func Run() error {
 		),
 	}
 
-	// 后续在这里注册 Bridge。
-	_ = state
+	app.RegisterService(
+		application.NewService(
+			NewCoreBridge(state.core),
+		),
+	)
 
 	return app.Run()
 }

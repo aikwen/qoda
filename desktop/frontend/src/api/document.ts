@@ -1,62 +1,11 @@
-export interface Document {
-    name: string
-    path: string
-}
+import { ListDocuments } from '../../bindings/github.com/aikwen/qoda/desktop/corebridge'
+import type { Document } from '../../bindings/github.com/aikwen/qoda/internal/core/models'
 
-const documents: Record<string, string[]> = {
-    database: [
-        'mysql.adoc',
-        'redis.adoc',
-    ],
-    dev: [
-        'toolkit.adoc',
-        'environment.adoc',
-        'git.adoc',
-        'terminal.adoc',
-        'editor.adoc',
-        'vscode.adoc',
-        'zed.adoc',
-        'winc.adoc',
-        'rio.adoc',
-        'miniconda.adoc',
-        'codex.adoc',
-        'opencode.adoc',
-        'aider.adoc',
-        'taskfile.adoc',
-        'powershell.adoc',
-        'bash.adoc',
-        'cmake.adoc',
-        'makefile.adoc',
-        '你好.adoc',
-        '你好好好哈哈哈哈哈哈啊哈哈.adoc',
-        'windows-development-environment-configuration.adoc',
-        'cross-platform-desktop-application-development.adoc',
-    ],
-    go: [
-        'context.adoc',
-        'channel.adoc',
-        'goroutine.adoc',
-    ],
-    kafka: [
-        'producer.adoc',
-        'consumer.adoc',
-        'rebalance.adoc',
-    ],
-    linux: [
-        'shell.adoc',
-        'docker.adoc',
-        'systemd.adoc',
-    ],
-}
+export type { Document }
 
-// 查询指定目录下的直属文档，返回已排序的文件列表。
+// 查询指定相对路径下的 AsciiDoc 文档。
 export async function listDocuments(
-    dir: string,
+    dir: string
 ): Promise<Document[]> {
-    const files = documents[dir] ?? []
-
-    return files.map(name => ({
-        name,
-        path: dir === '.' ? name : `${dir}/${name}`,
-    }))
+    return ListDocuments(dir)
 }

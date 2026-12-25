@@ -1,37 +1,11 @@
-export interface Directory {
-    name: string
-    path: string
-}
+import { ListDirectories } from '../../bindings/github.com/aikwen/qoda/desktop/corebridge'
+import type { Directory } from '../../bindings/github.com/aikwen/qoda/internal/core/models'
 
-const directories: Directory[] = [
-    'algorithm',
-    'architecture',
-    'database',
-    'dev',
-    'distributed',
-    'docker',
-    'git',
-    'go',
-    'java',
-    'kafka',
-    'linux',
-    'network',
-    'python',
-    'redis',
-    'security',
-    'system',
-].map(name => ({
-    name,
-    path: name,
-}))
+export type { Directory }
 
-// 查询指定目录下的直属子目录，"." 表示根目录。
+// 查询指定相对路径下的直属子目录。
 export async function listDirectories(
-    dir: string = '.',
+    dir: string = '.'
 ): Promise<Directory[]> {
-    if (dir !== '.') {
-        return []
-    }
-
-    return directories.map(item => ({ ...item }))
+    return ListDirectories(dir)
 }
