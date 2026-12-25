@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { render } from '../../api/render'
 import { readStyle } from '../../api/style'
+import { Browser } from '@wailsio/runtime'
 
 interface Heading {
   title: string
@@ -142,6 +143,9 @@ function loadOutline() {
     passive: true,
   })
 
+  doc.addEventListener('click', handleDocumentLink)
+  doc.addEventListener('auxclick', handleDocumentLink)
+
   win.addEventListener('resize', handleScroll)
 
   updateActiveHeading()
@@ -246,6 +250,8 @@ function scrollToActiveOutline() {
 // 释放旧文档绑定的事件。
 function unbindFrameEvents() {
   frameDocument?.removeEventListener('scroll', handleScroll)
+  frameDocument?.removeEventListener('click', handleDocumentLink)
+  frameDocument?.removeEventListener('auxclick', handleDocumentLink)
   frameWindow?.removeEventListener('resize', handleScroll)
 
   frameDocument = null
@@ -256,6 +262,72 @@ function unbindFrameEvents() {
     cancelAnimationFrame(animationFrame)
     animationFrame = 0
   }
+}
+
+// 拦截正文链接，外部链接交给系统默认浏览器。
+function handleDocumentLink(event: MouseEvent) {
+  if (event.type === 'click' && event.button !== 0) return
+  if (event.type === 'auxclick' && event.button !== 1) return
+
+  const target = event.target as Node | null
+
+  const element = target?.nodeType === Node.ELEMENT_NODE
+      ? target as Element
+      : target?.parentElement
+
+  const anchor = element?.closest('a[href]')
+
+  if (!anchor) return
+
+  event.preventDefault()
+  event.stopPropagation()
+
+  const href = anchor.getAttribute('href')?.trim() ?? ''
+
+  if (!href) return
+
+  // 处理当前文档内的锚点。
+  if (href.startsWith('#')) {
+    try {
+      const id = decodeURIComponent(href.slice(1))
+
+      if (!id) {
+        frameWindow?.scrollTo({
+          top: 0,
+          behavior: 'smooth',
+        })
+        return
+      }
+
+      frameDocument?.getElementById(id)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    } catch (error) {
+      console.warn('Invalid document anchor:', error)
+    }
+
+    return
+  }
+
+  // 仅允许受支持的外部链接协议。
+  let url: URL
+
+  try {
+    url = new URL(href)
+  } catch {
+    console.warn('Unsupported document link:', href)
+    return
+  }
+
+  if (!['http:', 'https:', 'mailto:'].includes(url.protocol)) {
+    console.warn('Unsupported link protocol:', url.protocol)
+    return
+  }
+
+  void Browser.OpenURL(url.href).catch(error => {
+    console.error('Failed to open external link:', error)
+  })
 }
 
 watch(
