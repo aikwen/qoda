@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { render } from '../../api/render'
 import { readStyle } from '../../api/style'
+import { renderFormulas } from '../../lib/formula'
 import { Browser } from '@wailsio/runtime'
 
 interface Heading {
@@ -113,7 +114,7 @@ async function loadDocument(force = false) {
   }
 }
 
-// 提取正文目录，并监听 iframe 的滚动事件。
+// 提取正文目录，绑定文档事件并异步渲染公式。
 function loadOutline() {
   unbindFrameEvents()
 
@@ -149,6 +150,18 @@ function loadOutline() {
   win.addEventListener('resize', handleScroll)
 
   updateActiveHeading()
+
+  // 判断当前文档是否仍然有效。
+  const isCurrent = () =>
+      frameDocument === doc &&
+      frame.value?.contentDocument === doc
+
+  // 公式异步渲染，不阻塞正文显示和目录初始化。
+  void renderFormulas(doc, isCurrent).finally(() => {
+    if (isCurrent()) {
+      updateActiveHeading()
+    }
+  })
 }
 
 // 将高频滚动事件合并到下一帧处理。
