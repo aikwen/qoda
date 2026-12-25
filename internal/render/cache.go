@@ -3,11 +3,8 @@ package render
 import (
 	"container/list"
 	"os"
-	"sync"
 	"time"
 )
-
-var renderCacheCapacity = 50
 
 type renderCacheEntry struct {
 	path    string
@@ -16,28 +13,27 @@ type renderCacheEntry struct {
 	html    string
 }
 
+// renderCache 实现固定容量的 LRU 渲染缓存。
+// 仅允许 Worker 串行访问，不提供并发安全保证。
 type renderCache struct {
-	mu       sync.Mutex
 	capacity int
 	items    map[string]*list.Element
 	order    *list.List
 }
 
-func newRenderCache() *renderCache {
+func newRenderCache(cacheCapacity int) *renderCache {
 	return &renderCache{
-		capacity: renderCacheCapacity,
+		capacity: cacheCapacity,
 		items:    make(map[string]*list.Element),
 		order:    list.New(),
 	}
 }
 
+// get 查询缓存，文件元数据发生变化时移除旧缓存。
 func (c *renderCache) get(
 	path string,
 	info os.FileInfo,
 ) (string, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	element, ok := c.items[path]
 	if !ok {
 		return "", false
@@ -45,7 +41,6 @@ func (c *renderCache) get(
 
 	entry := element.Value.(*renderCacheEntry)
 
-	// 文件已经变化，旧缓存直接失效。
 	if !entry.modTime.Equal(info.ModTime()) ||
 		entry.size != info.Size() {
 		c.order.Remove(element)
@@ -59,13 +54,15 @@ func (c *renderCache) get(
 	return entry.html, true
 }
 
+// put 插入或更新缓存，超出容量时淘汰最近最少使用的条目。
 func (c *renderCache) put(
 	path string,
 	info os.FileInfo,
 	html string,
 ) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	if c.capacity == 0 {
+		return
+	}
 
 	if element, ok := c.items[path]; ok {
 		entry := element.Value.(*renderCacheEntry)
@@ -94,20 +91,14 @@ func (c *renderCache) put(
 	}
 
 	oldest := c.order.Back()
-	if oldest == nil {
-		return
-	}
-
 	oldEntry := oldest.Value.(*renderCacheEntry)
 
 	delete(c.items, oldEntry.path)
 	c.order.Remove(oldest)
 }
 
+// clear 清空所有缓存条目，保留缓存容量。
 func (c *renderCache) clear() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	c.items = make(map[string]*list.Element)
+	clear(c.items)
 	c.order.Init()
 }

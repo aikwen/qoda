@@ -1,8 +1,8 @@
 package render
 
 import (
-	"context"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"path/filepath"
@@ -10,108 +10,128 @@ import (
 	"time"
 )
 
-type worker struct {
-	ctx   context.Context
-	cache *renderCache
-	ruby  *rubyProcess
-}
-
-// work 串行消费 Scheduler 派发的渲染任务。
+// work 串行消费任务队列，并在服务退出时释放 Ruby 进程资源。
 func (s *Service) work() {
-	w := &worker{
-		ctx:   s.ctx,
-		cache: newRenderCache(),
-	}
+	defer s.closeRuby()
 
-	defer w.close()
+	for {
+		select {
+		case <-s.ctx.Done():
+			return
 
-	for j := range s.workCh {
-		result := w.render(j.task)
+		case j := <-s.queue:
+			if s.ctx.Err() != nil {
+				return
+			}
 
-		j.resultCh <- result
-		close(j.resultCh)
+			if err := j.ctx.Err(); err != nil {
+				j.result <- result{err: err}
+				continue
+			}
+
+			j.result <- s.render(j.root, j.path, j.force)
+		}
 	}
 }
 
-// render 执行单次渲染任务。
-func (w *worker) render(task Task) Result {
-	info, err := os.Stat(task.Path)
+// render 渲染 root 下 path 指定的相对路径文档。
+// 使用绝对路径作为缓存标识，force 为 true 时跳过缓存。
+// 返回包含 HTML 内容或执行错误的渲染结果。
+func (s *Service) render(
+	root *os.Root,
+	path string,
+	force bool,
+) result {
+	// 仅允许小写 .adoc 扩展名。
+	if filepath.Ext(path) != ".adoc" {
+		return result{
+			err: fmt.Errorf("invalid document extension: %s", path),
+		}
+	}
+
+	// 获取文件元数据，用于类型检查和缓存校验。
+	info, err := fs.Stat(root.FS(), path)
 	if err != nil {
-		return Result{
-			Err: fmt.Errorf("stat note: %w", err),
+		return result{
+			err: fmt.Errorf("stat document: %w", err),
 		}
 	}
 
-	if info.IsDir() {
-		return Result{
-			Err: fmt.Errorf("not a file: %s", task.Path),
+	// 排除目录、命名管道等特殊文件。
+	if !info.Mode().IsRegular() {
+		return result{
+			err: fmt.Errorf("not a regular file: %s", path),
 		}
 	}
 
-	// 查询缓存。
-	if html, cached := w.cache.get(task.Path, info); cached {
-		return Result{
-			HTML: html,
+	// 构造绝对路径，避免不同根目录下的缓存冲突。
+	absolutePath := filepath.Join(
+		root.Name(),
+		filepath.FromSlash(path),
+	)
+
+	// 非强制刷新时优先使用有效缓存。
+	if !force {
+		if html, cached := s.cache.get(absolutePath, info); cached {
+			return result{html: html}
 		}
 	}
 
-	// 缓存未命中，读取最新的文档源码。
-	data, err := os.ReadFile(task.Path)
+	// 在 root 的访问范围内读取文档源码。
+	data, err := fs.ReadFile(root.FS(), path)
 	if err != nil {
-		return Result{
-			Err: fmt.Errorf("read note: %w", err),
+		return result{
+			err: fmt.Errorf("read document: %w", err),
 		}
 	}
 
 	source := string(data)
-	baseDir := filepath.Dir(task.Path)
+	baseDir := filepath.Dir(absolutePath)
 
-	// 执行 AsciiDoc 编译。
-	html, err := w.convertAsciiDoc(source, baseDir)
+	// 调用 Ruby 子进程编译文档，失败时返回降级 HTML。
+	html, err := s.convertAsciiDoc(source, baseDir)
 	if err != nil {
 		title := strings.TrimSuffix(
-			filepath.Base(task.Path),
-			filepath.Ext(task.Path),
+			filepath.Base(path),
+			".adoc",
 		)
 
-		return Result{
-			HTML: renderFallback(title, source, err),
+		return result{
+			html: renderFallback(title, source, err),
 		}
 	}
 
-	// 仅缓存成功编译的 HTML。
-	w.cache.put(task.Path, info, html)
+	// 仅缓存成功编译的结果。
+	s.cache.put(absolutePath, info, html)
 
-	return Result{
-		HTML: html,
-	}
+	return result{html: html}
 }
 
 // convertAsciiDoc 使用常驻 Ruby 子进程编译 AsciiDoc。
-func (w *worker) convertAsciiDoc(
+// Ruby 进程尚未启动时，按需创建进程并建立通信管道。
+// IPC 通信失败时关闭当前进程，下一次渲染时重新启动。
+// 文档编译失败时仅返回错误，保留 Ruby 进程。
+func (s *Service) convertAsciiDoc(
 	source string,
 	baseDir string,
 ) (string, error) {
 	start := time.Now()
 
-	// 懒加载 Ruby 子进程。
-	if w.ruby == nil {
-		process, err := startRuby(w.ctx)
+	if s.ruby == nil {
+		process, err := startRuby(s.ctx)
 		if err != nil {
 			return "", err
 		}
 
-		w.ruby = process
+		s.ruby = process
 	}
 
-	response, err := w.ruby.convert(source, baseDir)
+	response, err := s.ruby.convert(source, baseDir)
 	if err != nil {
-		// IPC 通信失败，销毁当前子进程。
-		w.close()
+		s.closeRuby()
 		return "", err
 	}
 
-	// 编译失败，但 Ruby 子进程仍然可用。
 	if response.Error != "" {
 		return "", fmt.Errorf(
 			"asciidoctor failed: %s",
@@ -127,10 +147,10 @@ func (w *worker) convertAsciiDoc(
 	return response.HTML, nil
 }
 
-// close 关闭当前 Ruby 子进程。
-func (w *worker) close() {
-	if w.ruby != nil {
-		w.ruby.close()
-		w.ruby = nil
+// closeRuby 关闭当前 Ruby 子进程并释放相关资源。
+func (s *Service) closeRuby() {
+	if s.ruby != nil {
+		s.ruby.close()
+		s.ruby = nil
 	}
 }
