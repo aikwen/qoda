@@ -10,6 +10,7 @@ import Explorer from './Explorer.vue'
 
 defineProps<{
   currentPath: string
+  rendering: boolean
 }>()
 
 const emit = defineEmits<{
@@ -66,10 +67,14 @@ function selectDocument(path: string) {
 
       <button
           title="Refresh"
-          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
+          :disabled="rendering"
+          class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zinc-500"
           @click="emit('refresh')"
       >
-        <RefreshCw :size="16" />
+        <RefreshCw
+            :size="16"
+            :class="{ 'animate-spin': rendering }"
+        />
       </button>
 
       <button

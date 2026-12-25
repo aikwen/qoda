@@ -14,6 +14,10 @@ const props = defineProps<{
   refreshVersion: number
 }>()
 
+const rendering = defineModel<boolean>('rendering', {
+  required: true,
+})
+
 const frame = ref<HTMLIFrameElement | null>(null)
 const outline = ref<HTMLElement | null>(null)
 
@@ -63,6 +67,7 @@ const scrollbarStyle = `
 async function loadDocument(force = false) {
   const id = ++requestId
 
+  rendering.value = true
   errorMessage.value = ''
 
   try {
@@ -99,6 +104,11 @@ async function loadDocument(force = false) {
     headings.value = []
     activeIndex.value = -1
     errorMessage.value = String(error)
+  } finally {
+    // 仅允许当前请求结束渲染状态。
+    if (id === requestId) {
+      rendering.value = false
+    }
   }
 }
 
