@@ -5,5 +5,5 @@ import "embed"
 //go:embed all:frontend/dist
 var assets embed.FS
 
-//go:embed assets/tray.png
+//go:embed assets/windows/icon.ico
 var trayIcon []byte

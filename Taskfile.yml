@@ -1,0 +1,47 @@
+version: '3'
+
+tasks:
+  bindings:
+    desc: Generate Wails TypeScript bindings
+    cmds:
+      - wails3 generate bindings -ts -d ./desktop/frontend/bindings ./...
+
+  frontend:
+    desc: Build frontend assets
+    dir: desktop/frontend
+    cmds:
+      - npm run build
+
+  resources:
+    desc: Generate Windows executable resources
+    cmds:
+      - >-
+        wails3 generate syso
+        -arch amd64
+        -icon desktop/assets/windows/icon.ico
+        -manifest desktop/assets/windows/wails.exe.manifest
+        -info desktop/assets/windows/info.json
+        -out cmd/qoda/qoda_windows_amd64.syso
+
+  build:
+    desc: Build Qoda Windows executable
+    env:
+      GOOS: windows
+      GOARCH: amd64
+    cmds:
+      - task: bindings
+      - task: frontend
+      - task: resources
+      - go build -tags production -trimpath -ldflags="-s -w -H windowsgui" -o qoda.exe ./cmd/qoda
+
+  run:
+    desc: Build frontend and run Qoda
+    cmds:
+      - task: bindings
+      - task: frontend
+      - go run ./cmd/qoda
+
+  test:
+    desc: Run Go tests
+    cmds:
+      - go test ./...
