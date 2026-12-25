@@ -70,5 +70,11 @@ func Run() error {
 		),
 	)
 
+	app.RegisterService(
+		application.NewService(
+			NewSettingsService(app, state),
+		),
+	)
+
 	return app.Run()
 }

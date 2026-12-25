@@ -74,20 +74,30 @@ func (c *Core) DataPath() (string, error) {
 	return data.root.Name(), nil
 }
 
-// SetDataPath 设置或切换当前数据根目录。
+// SetDataPath 设置、切换或清除当前数据根目录。
+// dataPath 为空时释放当前数据目录，恢复未配置状态。
 // 新目录打开失败时保留原目录。
-// 切换时取消旧目录关联的渲染请求，不重启渲染服务或清空缓存。
+// 目录切换时取消旧目录关联的渲染请求，不重启渲染服务或清空缓存。
 func (c *Core) SetDataPath(dataPath string) error {
-	data, err := openDataState(dataPath)
-	if err != nil {
-		return err
+	var data *dataState
+
+	if dataPath != "" {
+		state, err := openDataState(dataPath)
+		if err != nil {
+			return err
+		}
+
+		data = state
 	}
 
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	if c.closed {
-		_ = data.close()
+		if data != nil {
+			_ = data.close()
+		}
+
 		return ErrClosed
 	}
 

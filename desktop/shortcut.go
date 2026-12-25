@@ -159,3 +159,26 @@ func setupShortcut(
 
 	return service
 }
+
+// clear 注销当前全局快捷键，恢复未注册状态。
+func (s *ShortcutService) clear() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.active == "" {
+		return nil
+	}
+
+	s.app.GlobalShortcut.Unregister(s.active)
+
+	if s.app.GlobalShortcut.IsRegistered(s.active) {
+		return fmt.Errorf(
+			"unregister global shortcut %q failed",
+			s.active,
+		)
+	}
+
+	s.active = ""
+
+	return nil
+}

@@ -7,6 +7,8 @@ defineProps<{
   shortcut: string
   shortcutSaving: boolean
   shortcutError: string
+  dataPathSaving: boolean
+  dataPathError: string
 }>()
 
 const emit = defineEmits<{
@@ -112,18 +114,26 @@ function captureShortcut(event: KeyboardEvent) {
                     :title="dataPath"
                     class="mt-1 truncate text-xs text-zinc-500"
                 >
-                  {{ dataPath }}
+                  {{ dataPath || 'Not configured' }}
                 </div>
               </div>
 
               <button
                   title="Choose directory"
-                  class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 transition-colors hover:bg-zinc-300"
+                  :disabled="dataPathSaving || shortcutSaving"
+                  class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600 transition-colors hover:bg-zinc-300 disabled:cursor-default disabled:opacity-60 disabled:hover:bg-zinc-200"
                   @click="emit('browse')"
               >
-                <FolderOpen :size="14"/>
-                Browse
+                <FolderOpen :size="14" />
+                {{ dataPathSaving ? 'Processing...' : 'Browse' }}
               </button>
+            </div>
+
+            <div
+                v-if="dataPathError"
+                class="mt-2 px-1 text-xs text-red-500"
+            >
+              {{ dataPathError }}
             </div>
           </section>
 
@@ -139,7 +149,7 @@ function captureShortcut(event: KeyboardEvent) {
     </span>
 
               <button
-                  :disabled="shortcutSaving"
+                  :disabled="shortcutSaving || dataPathSaving"
                   :aria-pressed="recording"
                   class="shrink-0 cursor-pointer rounded-md px-2.5 py-1.5 text-xs transition-colors disabled:cursor-default disabled:opacity-60"
                   :class="recording
