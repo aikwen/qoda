@@ -4,6 +4,7 @@ import {
   RefreshCw,
   Settings,
   Wrench,
+  Notebook,
 } from 'lucide-vue-next'
 
 import Explorer from './Explorer.vue'
@@ -98,13 +99,14 @@ const emit = defineEmits<{
 
     <!-- Toolkit Toggle -->
     <button
-        title="Toggle Toolkit (Ctrl+T)"
-        :aria-pressed="mode === 'toolkit'"
+        :title="mode === 'reader'
+      ? 'Switch to Toolkit (Ctrl+T)'
+      : 'Switch to Reader (Ctrl+T)'"
         class="relative z-30 ml-auto shrink-0 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
-        :class="{ 'bg-black/5 text-zinc-900': mode === 'toolkit' }"
         @click="emit('toggleMode')"
     >
-      <Wrench :size="16" />
+      <Wrench v-if="mode === 'reader'" :size="16" />
+      <Notebook v-else :size="16" />
     </button>
   </footer>
 </template>
