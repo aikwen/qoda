@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { ClipboardPaste, Trash2, Info } from 'lucide-vue-next'
 
 import CodeBlock from '../../common/CodeBlock.vue'
 
 type JsonObject = Record<string, unknown>
 
 const token = ref('')
+const pasteError = ref('')
 
 // JWT 标准声明及中文名称。
 const standardClaims = [
@@ -17,6 +19,23 @@ const standardClaims = [
   { name: 'sub', label: '主体' },
   { name: 'jti', label: '唯一标识' },
 ] as const
+
+// 从剪贴板读取 JWT。
+async function paste() {
+  pasteError.value = ''
+
+  try {
+    token.value = await navigator.clipboard.readText()
+  } catch {
+    pasteError.value = 'Unable to read clipboard. Please paste manually.'
+  }
+}
+
+// 清空输入。
+function clear() {
+  token.value = ''
+  pasteError.value = ''
+}
 
 // 解码 Base64URL JSON。
 function decodeJson(value: string): JsonObject {
@@ -107,7 +126,7 @@ function formatClaim(name: string, value: unknown): string {
   return JSON.stringify(value) ?? String(value)
 }
 
-// 根据输入推导解码结果及标准声明。
+// 根据输入推导解码结果。
 const result = computed(() => {
   if (!token.value.trim()) {
     return {
@@ -118,21 +137,11 @@ const result = computed(() => {
   try {
     const { header, payload } = decodeJwt(token.value)
 
-    const claims = standardClaims
-        .filter(claim =>
-            Object.prototype.hasOwnProperty.call(payload, claim.name)
-        )
-        .map(claim => ({
-          name: claim.name,
-          label: claim.label,
-          value: formatClaim(claim.name, payload[claim.name]),
-        }))
-
     return {
       status: 'success',
       header: JSON.stringify(header, null, 2),
       payload: JSON.stringify(payload, null, 2),
-      claims,
+      claims: payload,
     } as const
   } catch (error) {
     return {
@@ -143,131 +152,231 @@ const result = computed(() => {
     } as const
   }
 })
+
+// 生成标准声明列表，保留缺失的声明。
+const claims = computed(() => {
+  const payload = result.value.status === 'success'
+      ? result.value.claims
+      : undefined
+
+  return standardClaims.map(claim => {
+    const present = payload !== undefined &&
+        Object.prototype.hasOwnProperty.call(payload, claim.name)
+
+    return {
+      ...claim,
+      present,
+      value: present && payload
+          ? formatClaim(claim.name, payload[claim.name])
+          : '—',
+    }
+  })
+})
+
+// 已存在的标准声明数量。
+const claimCount = computed(() =>
+    claims.value.filter(claim => claim.present).length
+)
+
+// 输入区域错误信息。
+const errorMessage = computed(() => {
+  if (pasteError.value) {
+    return pasteError.value
+  }
+
+  return result.value.status === 'error'
+      ? result.value.message
+      : ''
+})
 </script>
 
 <template>
   <section
-      class="jwt-scroll flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto py-6"
+      class="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_auto] gap-3 overflow-hidden py-4"
   >
     <!-- JWT Input -->
-    <div class="flex shrink-0 flex-col gap-2">
-      <span class="text-sm font-medium text-zinc-700">
-        JWT
-      </span>
+    <div
+        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-[#a1a1aa] bg-white transition-shadow focus-within:border-zinc-600 focus-within:ring-2 focus-within:ring-zinc-600/10"
+    >
+      <!-- Toolbar -->
+      <div
+          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3"
+      >
+        <span class="text-xs font-medium text-zinc-700">
+          JWT Token
+        </span>
 
+        <div class="flex items-center gap-1">
+          <button
+              type="button"
+              title="Paste from clipboard"
+              class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+              @click="paste"
+          >
+            <ClipboardPaste :size="13" />
+            Paste
+          </button>
+
+          <div class="mx-1 h-4 w-px bg-zinc-200" />
+
+          <button
+              type="button"
+              title="Clear token"
+              :disabled="!token"
+              class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900 disabled:cursor-default disabled:opacity-30"
+              @click="clear"
+          >
+            <Trash2 :size="13" />
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Input -->
       <textarea
           v-model="token"
           aria-label="JWT Token"
           placeholder="Paste your JWT here..."
           spellcheck="false"
           autocomplete="off"
-          class="jwt-input h-32 w-full resize-none rounded-lg border border-[#a1a1aa] bg-white p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none transition-all focus:border-zinc-600 focus:ring-2 focus:ring-zinc-600/10"
+          class="jwt-scroll min-h-0 w-full flex-1 resize-none overflow-y-auto break-all bg-white p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none placeholder:text-zinc-400"
+          @input="pasteError = ''"
       />
-    </div>
 
-    <!-- Error -->
-    <div
-        v-if="result.status === 'error'"
-        class="shrink-0 rounded-md bg-red-50 px-3 py-2 text-xs text-red-600"
-    >
-      {{ result.message }}
+      <!-- Error -->
+      <div
+          v-if="errorMessage"
+          role="alert"
+          class="shrink-0 border-t border-red-100 bg-red-50 px-3 py-2 text-xs text-red-600"
+      >
+        {{ errorMessage }}
+      </div>
     </div>
 
     <!-- Header / Payload -->
-    <div class="mt-3 grid shrink-0 grid-cols-2 gap-4">
-      <div class="flex min-w-0 flex-col gap-2">
-        <span class="text-sm font-medium text-zinc-700">
-          Header
-        </span>
+    <div
+        class="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3"
+    >
+      <CodeBlock
+          title="Header"
+          :code="result.status === 'success' ? result.header : ''"
+          language="json"
+          fill
+      />
 
-        <CodeBlock
-            :code="result.status === 'success' ? result.header : ''"
-            language="json"
-        />
-      </div>
-
-      <div class="flex min-w-0 flex-col gap-2">
-        <span class="text-sm font-medium text-zinc-700">
-          Payload
-        </span>
-
-        <CodeBlock
-            :code="result.status === 'success' ? result.payload : ''"
-            language="json"
-        />
-      </div>
+      <CodeBlock
+          title="Payload"
+          :code="result.status === 'success' ? result.payload : ''"
+          language="json"
+          fill
+      />
     </div>
 
     <!-- Standard Claims -->
     <div
-        v-if="result.status === 'success' && result.claims.length"
-        class="mt-2 flex shrink-0 flex-col gap-2"
+        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-[#a1a1aa] bg-white"
     >
-      <span class="text-sm font-medium text-zinc-700">
-        标准声明
-      </span>
-
-      <dl
-          class="grid grid-cols-[120px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-lg border border-[#a1a1aa] bg-white p-4 text-xs leading-relaxed"
+      <!-- Toolbar -->
+      <div
+          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3"
       >
-        <template
-            v-for="claim in result.claims"
-            :key="claim.name"
-        >
-          <dt class="text-zinc-500">
-            <span class="font-mono">{{ claim.name }}</span>
-            （{{ claim.label }}）
-          </dt>
+        <span class="text-xs font-medium text-zinc-700">
+          标准声明
+        </span>
 
-          <dd
-              class="m-0 min-w-0 whitespace-pre-wrap break-all text-zinc-800"
+        <span class="font-mono text-[10px] tabular-nums text-zinc-400">
+          {{ claimCount }} / {{ standardClaims.length }}
+        </span>
+      </div>
+
+      <!-- Claims Table -->
+      <div class="jwt-scroll min-h-0 flex-1 overflow-y-auto">
+        <table class="w-full table-fixed border-collapse text-left text-xs">
+          <thead class="sticky top-0 bg-zinc-50 text-zinc-500">
+          <tr>
+            <th
+                class="w-16 border-b border-zinc-200 px-3 py-2 font-normal"
+            >
+              声明
+            </th>
+
+            <th
+                class="w-24 border-b border-zinc-200 px-3 py-2 font-normal"
+            >
+              含义
+            </th>
+
+            <th
+                class="border-b border-zinc-200 px-3 py-2 font-normal"
+            >
+              值
+            </th>
+          </tr>
+          </thead>
+
+          <tbody>
+          <tr
+              v-for="claim in claims"
+              :key="claim.name"
+              class="border-b border-zinc-100 transition-colors last:border-b-0 hover:bg-zinc-50"
           >
-            {{ claim.value }}
-          </dd>
-        </template>
-      </dl>
+            <td
+                class="px-3 py-2 align-top font-mono font-medium text-zinc-700"
+            >
+              {{ claim.name }}
+            </td>
+
+            <td class="px-3 py-2 align-top text-zinc-500">
+              {{ claim.label }}
+            </td>
+
+            <td
+                class="whitespace-pre-wrap break-all px-3 py-2 align-top"
+                :class="claim.present
+                    ? 'text-zinc-800'
+                    : 'text-zinc-300'"
+            >
+              {{ claim.value }}
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Notice -->
-    <span class="shrink-0 text-xs text-zinc-400">
-      Decoded only. Signature not verified.
-    </span>
+    <div
+        class="flex shrink-0 select-none items-center gap-1.5 text-xs text-zinc-400"
+    >
+      <Info :size="13" class="shrink-0" />
+      <span>Decoded only. Signature not verified.</span>
+    </div>
   </section>
 </template>
 
 <style scoped>
-/* 隐藏工具页面的滚动条，但保留滚动能力。 */
-
-.jwt-scroll {
-  scrollbar-width: none;
-}
+/* 内部面板滚动条。 */
 
 .jwt-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-/* JWT 输入框滚动条。 */
-
-.jwt-input::-webkit-scrollbar {
   width: 4px;
   height: 4px;
 }
 
-.jwt-input::-webkit-scrollbar-track {
+.jwt-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.jwt-input::-webkit-scrollbar-thumb {
+.jwt-scroll::-webkit-scrollbar-thumb {
   background: transparent;
   border-radius: 999px;
 }
 
-.jwt-input:hover::-webkit-scrollbar-thumb,
-.jwt-input:focus::-webkit-scrollbar-thumb {
+.jwt-scroll:hover::-webkit-scrollbar-thumb,
+.jwt-scroll:focus::-webkit-scrollbar-thumb {
   background: #d4d4d8;
 }
 
-.jwt-input::-webkit-scrollbar-thumb:hover {
+.jwt-scroll::-webkit-scrollbar-thumb:hover {
   background: #a1a1aa;
 }
 </style>

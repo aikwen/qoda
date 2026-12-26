@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { render } from '../../api/render'
 import { readStyle } from '../../api/style'
 import { renderFormulas } from '../../lib/formula'
+import { LoaderCircle } from 'lucide-vue-next'
 import * as shortcut from '../../lib/shortcut'
 import { Browser } from '@wailsio/runtime'
 
@@ -98,7 +99,7 @@ async function loadDocument(force = false) {
       </html>
     `
 
-    frameVersion.value++
+    frameVersion.value = id
   } catch (error) {
     if (id !== requestId) return
 
@@ -107,8 +108,24 @@ async function loadDocument(force = false) {
     headings.value = []
     activeIndex.value = -1
     errorMessage.value = String(error)
+
+    rendering.value = false
+  }
+}
+
+// 文档加载完成后初始化目录，并结束渲染状态。
+function handleFrameLoad(event: Event) {
+  const iframe = event.currentTarget as HTMLIFrameElement | null
+
+  if (!iframe || iframe !== frame.value) return
+
+  const id = Number(iframe.dataset.requestId)
+
+  if (id !== requestId) return
+
+  try {
+    loadOutline()
   } finally {
-    // 仅允许当前请求结束渲染状态。
     if (id === requestId) {
       rendering.value = false
     }
@@ -374,7 +391,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="flex min-h-0 flex-1 overflow-hidden rounded-lg bg-white pt-7">
+  <main class="relative flex min-h-0 flex-1 overflow-hidden rounded-lg bg-white pt-7">
     <!-- Outline -->
     <aside
         ref="outline"
@@ -418,10 +435,27 @@ onBeforeUnmount(() => {
         ref="frame"
         title="Note"
         :srcdoc="html"
+        :data-request-id="frameVersion"
         sandbox="allow-same-origin"
         class="min-w-0 flex-1 border-0 bg-white"
-        @load="loadOutline"
+        @load="handleFrameLoad"
     />
+
+    <!-- Loading -->
+    <div
+        v-if="rendering"
+        role="status"
+        class="absolute inset-0 z-20 flex select-none flex-col items-center justify-center gap-3 bg-white"
+    >
+      <LoaderCircle
+          :size="26"
+          class="animate-spin text-zinc-400"
+      />
+
+      <span class="text-sm text-zinc-400">
+    Loading document...
+  </span>
+    </div>
   </main>
 </template>
 

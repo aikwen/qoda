@@ -6,11 +6,15 @@ import { highlightJson } from '../../lib/highlight'
 
 const props = withDefaults(defineProps<{
   code: string
+  title?: string
   language?: 'json' | 'text'
   height?: string
+  fill?: boolean
 }>(), {
+  title: 'Output',
   language: 'text',
   height: '192px',
+  fill: false,
 })
 
 const copyStatus = ref<'idle' | 'copied' | 'error'>('idle')
@@ -25,6 +29,7 @@ function resetCopyStatus() {
 
   copyStatus.value = 'idle'
 }
+
 // 根据语言类型生成高亮内容。
 const tokens = computed(() => {
   if (props.language === 'json') {
@@ -73,44 +78,63 @@ onBeforeUnmount(resetCopyStatus)
 
 <template>
   <div
-      class="relative min-w-0 rounded-lg border border-[#a1a1aa] bg-white"
+      class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-[#a1a1aa] bg-white"
+      :class="{ 'flex-1': fill }"
   >
-    <!-- Copy Button -->
-    <button
-        type="button"
-        :title="copyStatus === 'copied'
-          ? 'Copied'
-          : copyStatus === 'error'
-            ? 'Failed to copy'
-            : 'Copy'"
-        :disabled="!code"
-        class="absolute right-2 top-2 z-10 cursor-pointer rounded bg-white p-1 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-default disabled:opacity-30"
-        @click="copy"
+    <!-- Toolbar -->
+    <div
+        class="flex h-9 shrink-0 select-none items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3"
     >
-      <Check
-          v-if="copyStatus === 'copied'"
-          :size="14"
-          class="text-green-600"
-      />
+      <!-- Title -->
+      <span class="truncate text-xs font-medium text-zinc-700">
+        {{ title }}
+      </span>
 
-      <CircleAlert
-          v-else-if="copyStatus === 'error'"
-          :size="14"
-          class="text-red-500"
-      />
+      <!-- Actions -->
+      <div class="flex shrink-0 items-center gap-3">
+        <span class="font-mono text-[10px] uppercase text-zinc-400">
+          {{ language }}
+        </span>
 
-      <Copy
-          v-else
-          :size="14"
-      />
-    </button>
+        <button
+            type="button"
+            :title="copyStatus === 'copied'
+              ? 'Copied'
+              : copyStatus === 'error'
+                ? 'Failed to copy'
+                : 'Copy'"
+            aria-label="Copy code"
+            :disabled="!code"
+            class="cursor-pointer rounded p-1 text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900 disabled:cursor-default disabled:opacity-30"
+            @click="copy"
+        >
+          <Check
+              v-if="copyStatus === 'copied'"
+              :size="14"
+              class="text-green-600"
+          />
+
+          <CircleAlert
+              v-else-if="copyStatus === 'error'"
+              :size="14"
+              class="text-red-500"
+          />
+
+          <Copy
+              v-else
+              :size="14"
+          />
+        </button>
+      </div>
+    </div>
 
     <!-- Code -->
     <pre
         tabindex="0"
-        aria-label="Code output"
-        :style="{ height }"
-        class="code-scroll m-0 overflow-y-auto whitespace-pre-wrap break-all rounded-lg p-3 pr-9 font-mono text-xs leading-relaxed text-zinc-800 outline-none"
+        :aria-label="title"
+        :style="fill ? undefined : { height }"
+        :class="{ 'flex-1': fill }"
+        class="code-scroll m-0 min-h-0 min-w-0 overflow-y-auto whitespace-pre-wrap break-all p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none"
     ><span
         v-for="(token, index) in tokens"
         :key="index"
