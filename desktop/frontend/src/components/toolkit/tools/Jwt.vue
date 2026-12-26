@@ -192,15 +192,15 @@ const errorMessage = computed(() => {
 
 <template>
   <section
-      class="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_auto] gap-3 overflow-hidden py-4"
+      class="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_auto] gap-4 overflow-hidden px-2 py-4"
   >
     <!-- JWT Input -->
     <div
-        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-[#a1a1aa] bg-white transition-shadow focus-within:border-zinc-600 focus-within:ring-2 focus-within:ring-zinc-600/10"
+        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-[#d4d4d8] bg-white shadow-[0_1px_0_rgba(31,35,40,0.04)] transition-shadow focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-400/15"
     >
       <!-- Toolbar -->
       <div
-          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3"
+          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-[#d4d4d8] bg-[#f6f8fa] px-3"
       >
         <span class="text-xs font-medium text-zinc-700">
           JWT Token
@@ -217,7 +217,7 @@ const errorMessage = computed(() => {
             Paste
           </button>
 
-          <div class="mx-1 h-4 w-px bg-zinc-200" />
+          <div class="mx-1 h-4 w-px bg-zinc-300/60" />
 
           <button
               type="button"
@@ -239,7 +239,7 @@ const errorMessage = computed(() => {
           placeholder="Paste your JWT here..."
           spellcheck="false"
           autocomplete="off"
-          class="jwt-scroll min-h-0 w-full flex-1 resize-none overflow-y-auto break-all bg-white p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none placeholder:text-zinc-400"
+          class="jwt-scroll min-h-0 w-full flex-1 resize-none overflow-y-auto break-all bg-transparent p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none placeholder:text-zinc-400"
           @input="pasteError = ''"
       />
 
@@ -247,7 +247,7 @@ const errorMessage = computed(() => {
       <div
           v-if="errorMessage"
           role="alert"
-          class="shrink-0 border-t border-red-100 bg-red-50 px-3 py-2 text-xs text-red-600"
+          class="shrink-0 bg-red-50 px-3 py-2 text-xs text-red-600"
       >
         {{ errorMessage }}
       </div>
@@ -255,7 +255,7 @@ const errorMessage = computed(() => {
 
     <!-- Header / Payload -->
     <div
-        class="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3"
+        class="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4"
     >
       <CodeBlock
           title="Header"
@@ -274,11 +274,11 @@ const errorMessage = computed(() => {
 
     <!-- Standard Claims -->
     <div
-        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-[#a1a1aa] bg-white"
+        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-[#d4d4d8] bg-white shadow-[0_1px_0_rgba(31,35,40,0.04)]"
     >
       <!-- Toolbar -->
       <div
-          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3"
+          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-[#d4d4d8] bg-[#f6f8fa] px-3"
       >
         <span class="text-xs font-medium text-zinc-700">
           标准声明
@@ -292,7 +292,7 @@ const errorMessage = computed(() => {
       <!-- Claims Table -->
       <div class="jwt-scroll min-h-0 flex-1 overflow-y-auto">
         <table class="w-full table-fixed border-collapse text-left text-xs">
-          <thead class="sticky top-0 bg-zinc-50 text-zinc-500">
+          <thead class="sticky top-0 bg-white text-zinc-500">
           <tr>
             <th
                 class="w-16 border-b border-zinc-200 px-3 py-2 font-normal"
@@ -318,7 +318,7 @@ const errorMessage = computed(() => {
           <tr
               v-for="claim in claims"
               :key="claim.name"
-              class="border-b border-zinc-100 transition-colors last:border-b-0 hover:bg-zinc-50"
+              class="border-b border-zinc-100 transition-colors last:border-b-0 hover:bg-[#f6f8fa]"
           >
             <td
                 class="px-3 py-2 align-top font-mono font-medium text-zinc-700"

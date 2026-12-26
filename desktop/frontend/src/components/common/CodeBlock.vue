@@ -78,12 +78,12 @@ onBeforeUnmount(resetCopyStatus)
 
 <template>
   <div
-      class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-[#a1a1aa] bg-white"
+      class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-[#d4d4d8] bg-white shadow-[0_1px_0_rgba(31,35,40,0.04)]"
       :class="{ 'flex-1': fill }"
   >
     <!-- Toolbar -->
     <div
-        class="flex h-9 shrink-0 select-none items-center justify-between border-b border-zinc-200 bg-zinc-50 px-3"
+        class="flex h-9 shrink-0 select-none items-center justify-between border-b border-[#d4d4d8] bg-[#f6f8fa] px-3"
     >
       <!-- Title -->
       <span class="truncate text-xs font-medium text-zinc-700">
