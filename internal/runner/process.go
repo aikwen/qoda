@@ -48,11 +48,11 @@ type Process struct {
 func Start(
 	ctx context.Context,
 	config RunConfig,
-	source string,
+	sourcePath string,
 	stdout io.Writer,
 	stderr io.Writer,
 ) (*Process, error) {
-	if err := validateRunConfig(config, source); err != nil {
+	if err := validateRunConfig(config, sourcePath); err != nil {
 		return nil, err
 	}
 
@@ -62,7 +62,7 @@ func Start(
 		return nil, err
 	}
 
-	args, err := buildCommandArgs(config, source)
+	args, err := buildCommandArgs(config, sourcePath)
 	if err != nil {
 		return nil, err
 	}
@@ -163,18 +163,18 @@ func (p *Process) Wait() (*ProcessResult, error) {
 
 // validateRunConfig 校验执行配置、源文件及工作目录。
 // 不负责运行环境的版本校验。
-func validateRunConfig(config RunConfig, source string) error {
-	if !filepath.IsAbs(source) {
-		return fmt.Errorf("source path must be absolute: %s", source)
+func validateRunConfig(config RunConfig, sourcePath string) error {
+	if !filepath.IsAbs(sourcePath) {
+		return fmt.Errorf("source path must be absolute: %s", sourcePath)
 	}
 
-	info, err := os.Stat(source)
+	info, err := os.Stat(sourcePath)
 	if err != nil {
 		return fmt.Errorf("stat source file: %w", err)
 	}
 
 	if !info.Mode().IsRegular() {
-		return fmt.Errorf("source is not a regular file: %s", source)
+		return fmt.Errorf("source is not a regular file: %s", sourcePath)
 	}
 
 	if !filepath.IsAbs(config.WorkDir) {
@@ -205,22 +205,22 @@ func validateRunConfig(config RunConfig, source string) error {
 
 // buildCommandArgs 根据语言类型构建单文件执行命令。
 // 程序参数统一追加在源文件路径之后。
-func buildCommandArgs(config RunConfig, source string) ([]string, error) {
+func buildCommandArgs(config RunConfig, sourcePath string) ([]string, error) {
 	var args []string
 
 	switch config.Language {
 	case "python":
 		// 禁用 Python 标准输出缓冲，
 		// 保证 Console 能够及时接收输出。
-		args = []string{"-u", source}
+		args = []string{"-u", sourcePath}
 
 	case "java":
 		// Java 11+ 支持直接运行单文件 Java 源代码。
-		if !strings.EqualFold(filepath.Ext(source), ".java") {
+		if !strings.EqualFold(filepath.Ext(sourcePath), ".java") {
 			return nil, errors.New("java source file must have .java extension")
 		}
 
-		args = []string{source}
+		args = []string{sourcePath}
 
 	default:
 		return nil, fmt.Errorf(
