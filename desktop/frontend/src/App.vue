@@ -4,6 +4,7 @@ import { ref, onMounted } from 'vue'
 import Reader from './components/reader/Reader.vue'
 import BottomBar from './components/bottom-bar/BottomBar.vue'
 import Settings from './components/settings/Settings.vue'
+import Toolkit from './components/toolkit/Toolkit.vue'
 
 import {
   getSettings,
@@ -17,6 +18,7 @@ const currentPath = ref('')
 const refreshVersion = ref(0)
 const rendering = ref(false)
 const settingsOpen = ref(false)
+const mode = ref<'reader' | 'toolkit'>('reader')
 
 const settings = ref<SettingsConfig>({
   dataPath: '',
@@ -101,13 +103,22 @@ function refreshDocument() {
   refreshVersion.value++
 }
 
+function toggleMode() {
+  mode.value = mode.value === 'reader'
+      ? 'toolkit'
+      : 'reader'
+}
+
 onMounted(loadSettings)
 </script>
 
 <template>
   <div class="flex h-full w-full flex-col overflow-hidden bg-[#e7e8ec] px-2 pt-2 text-zinc-800">
+
+    <!-- Reader -->
     <Reader
         v-if="currentPath"
+        v-show="mode === 'reader'"
         v-model:rendering="rendering"
         :path="currentPath"
         :refresh-version="refreshVersion"
@@ -116,6 +127,7 @@ onMounted(loadSettings)
     <!-- Empty Reader -->
     <main
         v-else
+        v-show="mode === 'reader'"
         class="flex min-h-0 flex-1 items-center justify-center rounded-lg bg-white"
     >
       <span class="select-none text-sm text-zinc-400">
@@ -127,15 +139,22 @@ onMounted(loadSettings)
       </span>
     </main>
 
+    <!-- Toolkit -->
+    <Toolkit v-show="mode === 'toolkit'" />
+
+    <!-- Bottom Bar -->
     <BottomBar
+        :mode="mode"
         :rendering="rendering"
         :current-path="currentPath"
         :settings-open="settingsOpen"
         @select="selectDocument"
         @refresh="refreshDocument"
         @settings="settingsOpen = true"
+        @toggle-mode="toggleMode"
     />
 
+    <!-- Settings -->
     <Settings
         v-if="settingsOpen"
         :data-path="settings.dataPath"
