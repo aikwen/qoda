@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/aikwen/qoda/internal/core"
+	"github.com/aikwen/qoda/internal/files"
 )
 
 // CoreBridge 向桌面客户端暴露 Core 的文档访问接口。
@@ -20,14 +21,14 @@ func NewCoreBridge(c *core.Core) *CoreBridge {
 // ListDirectories 查询指定相对路径下的直属子目录。
 func (b *CoreBridge) ListDirectories(
 	dir string,
-) ([]core.Directory, error) {
+) ([]files.Directory, error) {
 	return b.core.ListDirectories(dir)
 }
 
 // ListDocuments 查询指定相对路径下的 AsciiDoc 文档。
 func (b *CoreBridge) ListDocuments(
 	dir string,
-) ([]core.Document, error) {
+) ([]files.Document, error) {
 	return b.core.ListDocuments(dir)
 }
 

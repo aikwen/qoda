@@ -12,12 +12,12 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as core$0 from "../internal/core/models.js";
+import * as files$0 from "../internal/files/models.js";
 
 /**
  * ListDirectories 查询指定相对路径下的直属子目录。
  */
-export function ListDirectories(dir: string): $CancellablePromise<core$0.Directory[]> {
+export function ListDirectories(dir: string): $CancellablePromise<files$0.Directory[]> {
     return $Call.ByID(3148169343, dir).then(($result: any) => {
         return $$createType1($result);
     });
@@ -26,7 +26,7 @@ export function ListDirectories(dir: string): $CancellablePromise<core$0.Directo
 /**
  * ListDocuments 查询指定相对路径下的 AsciiDoc 文档。
  */
-export function ListDocuments(dir: string): $CancellablePromise<core$0.Document[]> {
+export function ListDocuments(dir: string): $CancellablePromise<files$0.Document[]> {
     return $Call.ByID(3616576186, dir).then(($result: any) => {
         return $$createType3($result);
     });
@@ -48,7 +48,7 @@ export function Render(path: string, force: boolean): $CancellablePromise<string
 }
 
 // Private type creation functions
-const $$createType0 = core$0.Directory.createFrom;
+const $$createType0 = files$0.Directory.createFrom;
 const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = core$0.Document.createFrom;
+const $$createType2 = files$0.Document.createFrom;
 const $$createType3 = $Create.Array($$createType2);

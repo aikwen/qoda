@@ -1,5 +1,5 @@
 import { ListDocuments } from '../../bindings/github.com/aikwen/qoda/desktop/corebridge'
-import type { Document } from '../../bindings/github.com/aikwen/qoda/internal/core/models'
+import type { Document } from '../../bindings/github.com/aikwen/qoda/internal/files/models'
 
 export type { Document }
 

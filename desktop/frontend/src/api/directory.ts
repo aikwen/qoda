@@ -1,5 +1,5 @@
 import { ListDirectories } from '../../bindings/github.com/aikwen/qoda/desktop/corebridge'
-import type { Directory } from '../../bindings/github.com/aikwen/qoda/internal/core/models'
+import type { Directory } from '../../bindings/github.com/aikwen/qoda/internal/files/models'
 
 export type { Directory }
 

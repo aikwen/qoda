@@ -1,4 +1,4 @@
-package core
+package files
 
 import (
 	"bufio"
@@ -16,10 +16,10 @@ type Document struct {
 	Path string `json:"path"`
 }
 
-// listDocuments 查询 root 下 dir 指定的相对目录，返回直属的 AsciiDoc 文档。
+// ListDocuments 查询 root 下 dir 指定的相对目录，返回直属的 AsciiDoc 文档。
 // dir 为 "." 时查询根目录，不递归扫描。
 // 优先应用 .sort 中的自定义顺序，剩余文档按名称顺序追加。
-func listDocuments(root *os.Root, dir string) ([]Document, error) {
+func ListDocuments(root *os.Root, dir string) ([]Document, error) {
 	entries, err := fs.ReadDir(root.FS(), dir)
 	if err != nil {
 		return nil, err
