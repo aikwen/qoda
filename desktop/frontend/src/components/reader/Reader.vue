@@ -3,6 +3,7 @@ import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { render } from '../../api/render'
 import { readStyle } from '../../api/style'
 import { renderFormulas } from '../../lib/formula'
+import * as shortcut from '../../lib/shortcut'
 import { Browser } from '@wailsio/runtime'
 
 interface Heading {
@@ -140,6 +141,8 @@ function loadOutline() {
   frameDocument = doc
   frameWindow = win
 
+  shortcut.attach(doc)
+
   doc.addEventListener('scroll', handleScroll, {
     passive: true,
   })
@@ -262,6 +265,10 @@ function scrollToActiveOutline() {
 
 // 释放旧文档绑定的事件。
 function unbindFrameEvents() {
+  if (frameDocument) {
+    shortcut.detach(frameDocument)
+  }
+
   frameDocument?.removeEventListener('scroll', handleScroll)
   frameDocument?.removeEventListener('click', handleDocumentLink)
   frameDocument?.removeEventListener('auxclick', handleDocumentLink)

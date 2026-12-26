@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
 import {
   ListTree,
   RefreshCw,
@@ -9,84 +8,21 @@ import {
 
 import Explorer from './Explorer.vue'
 
-const props = defineProps<{
+defineProps<{
   mode: 'reader' | 'toolkit'
   currentPath: string
   rendering: boolean
-  settingsOpen: boolean
+  explorerOpen: boolean
 }>()
 
 const emit = defineEmits<{
   select: [path: string]
   refresh: []
   settings: []
+  toggleExplorer: []
+  closeExplorer: []
   toggleMode: []
 }>()
-
-const explorerOpen = ref(false)
-
-function toggleExplorer() {
-  if (props.mode !== 'reader') return
-
-  explorerOpen.value = !explorerOpen.value
-}
-
-function toggleMode() {
-  explorerOpen.value = false
-
-  emit('toggleMode')
-}
-
-function selectDocument(path: string) {
-  emit('select', path)
-}
-
-// 离开 Reader 模式时关闭目录面板。
-watch(
-    () => props.mode,
-    mode => {
-      if (mode !== 'reader') {
-        explorerOpen.value = false
-      }
-    }
-)
-
-function handleKeyDown(event: KeyboardEvent) {
-  if (props.settingsOpen || event.defaultPrevented) return
-
-  if (
-      !event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      event.metaKey
-  ) return
-
-  switch (event.code) {
-    case 'KeyN':
-      event.preventDefault()
-
-      if (!event.repeat) {
-        toggleExplorer()
-      }
-      break
-
-    case 'KeyT':
-      event.preventDefault()
-
-      if (!event.repeat) {
-        toggleMode()
-      }
-      break
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', handleKeyDown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeyDown)
-})
 </script>
 
 <template>
@@ -98,7 +34,7 @@ onUnmounted(() => {
       <div
           v-if="explorerOpen"
           class="fixed inset-0 z-10"
-          @click="explorerOpen = false"
+          @click="emit('closeExplorer')"
       />
 
       <!-- Explorer -->
@@ -114,7 +50,7 @@ onUnmounted(() => {
             v-if="explorerOpen"
             :current-path="currentPath"
             class="absolute bottom-full left-2 z-20 mb-1.5"
-            @select="selectDocument"
+            @select="emit('select', $event)"
         />
       </Transition>
 
@@ -125,7 +61,7 @@ onUnmounted(() => {
             :aria-expanded="explorerOpen"
             class="relative z-30 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
             :class="{ 'bg-black/5 text-zinc-900': explorerOpen }"
-            @click="toggleExplorer"
+            @click="emit('toggleExplorer')"
         >
           <ListTree :size="16" />
         </button>
@@ -145,7 +81,7 @@ onUnmounted(() => {
         <button
             title="Settings"
             class="cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
-            @click="explorerOpen = false; emit('settings')"
+            @click="emit('settings')"
         >
           <Settings :size="16" />
         </button>
@@ -166,7 +102,7 @@ onUnmounted(() => {
         :aria-pressed="mode === 'toolkit'"
         class="relative z-30 ml-auto shrink-0 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
         :class="{ 'bg-black/5 text-zinc-900': mode === 'toolkit' }"
-        @click="toggleMode"
+        @click="emit('toggleMode')"
     >
       <Wrench :size="16" />
     </button>

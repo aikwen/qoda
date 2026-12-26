@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 
 import Reader from './components/reader/Reader.vue'
 import BottomBar from './components/bottom-bar/BottomBar.vue'
 import Settings from './components/settings/Settings.vue'
 import Toolkit from './components/toolkit/Toolkit.vue'
+import * as shortcut from './lib/shortcut'
 
 import {
   getSettings,
@@ -19,6 +20,11 @@ const refreshVersion = ref(0)
 const rendering = ref(false)
 const settingsOpen = ref(false)
 const mode = ref<'reader' | 'toolkit'>('reader')
+const explorerOpen = ref(false)
+
+// 快捷键
+const explorerShortcut = { ctrl: true, code: 'KeyN' }
+const toolkitShortcut = { ctrl: true, code: 'KeyT' }
 
 const settings = ref<SettingsConfig>({
   dataPath: '',
@@ -103,13 +109,42 @@ function refreshDocument() {
   refreshVersion.value++
 }
 
+function toggleExplorer() {
+  if (mode.value !== 'reader' || settingsOpen.value) return
+
+  explorerOpen.value = !explorerOpen.value
+}
+
 function toggleMode() {
+  if (settingsOpen.value) return
+
+  explorerOpen.value = false
+
   mode.value = mode.value === 'reader'
       ? 'toolkit'
       : 'reader'
 }
 
-onMounted(loadSettings)
+function openSettings() {
+  explorerOpen.value = false
+  settingsOpen.value = true
+}
+
+onMounted(() => {
+  shortcut.register(explorerShortcut, toggleExplorer)
+  shortcut.register(toolkitShortcut, toggleMode)
+
+  shortcut.attach(window)
+
+  void loadSettings()
+})
+
+onUnmounted(() => {
+  shortcut.detach(window)
+
+  shortcut.unregister(explorerShortcut)
+  shortcut.unregister(toolkitShortcut)
+})
 </script>
 
 <template>
@@ -147,10 +182,12 @@ onMounted(loadSettings)
         :mode="mode"
         :rendering="rendering"
         :current-path="currentPath"
-        :settings-open="settingsOpen"
+        :explorer-open="explorerOpen"
         @select="selectDocument"
         @refresh="refreshDocument"
-        @settings="settingsOpen = true"
+        @settings="openSettings"
+        @toggle-explorer="toggleExplorer"
+        @close-explorer="explorerOpen = false"
         @toggle-mode="toggleMode"
     />
 
