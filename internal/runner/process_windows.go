@@ -16,14 +16,8 @@ const createNoWindow = 0x08000000
 
 // configureProcess 配置 Windows 子进程的启动及终止行为。
 func configureProcess(cmd *exec.Cmd) error {
-	// 避免执行控制台程序时弹出额外的控制台窗口。
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow:    true,
-		CreationFlags: createNoWindow,
-	}
+	hideConsoleWindow(cmd)
 
-	// 覆盖 CommandContext 的默认取消行为，
-	// 尽量终止整个进程树，而不仅仅是主进程。
 	cmd.Cancel = func() error {
 		if cmd.Process == nil {
 			return os.ErrProcessDone
@@ -66,10 +60,7 @@ func killProcessTree(process *os.Process) error {
 			"/T",
 		)
 
-		cmd.SysProcAttr = &syscall.SysProcAttr{
-			HideWindow:    true,
-			CreationFlags: createNoWindow,
-		}
+		hideConsoleWindow(cmd)
 
 		output, err := cmd.CombinedOutput()
 		if err == nil {
@@ -94,4 +85,15 @@ func killProcessTree(process *os.Process) error {
 	}
 
 	return errors.Join(treeErr, err)
+}
+
+// hideConsoleWindow 隐藏 Windows 子进程的控制台窗口。
+// 保留调用方已经设置的其他进程属性。
+func hideConsoleWindow(cmd *exec.Cmd) {
+	if cmd.SysProcAttr == nil {
+		cmd.SysProcAttr = &syscall.SysProcAttr{}
+	}
+
+	cmd.SysProcAttr.HideWindow = true
+	cmd.SysProcAttr.CreationFlags |= createNoWindow
 }

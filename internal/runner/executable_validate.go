@@ -55,6 +55,9 @@ func Validate(
 
 	cmd := exec.CommandContext(ctx, runtimePath, args...)
 
+	// 避免运行环境校验时弹出额外的控制台窗口。
+	hideConsoleWindow(cmd)
+
 	// 限制进程退出后等待输出管道关闭的时间，
 	// 避免其他子进程持有管道导致调用无法返回。
 	cmd.WaitDelay = time.Second
