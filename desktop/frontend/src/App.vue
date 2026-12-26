@@ -130,6 +130,7 @@ onMounted(loadSettings)
     <BottomBar
         :rendering="rendering"
         :current-path="currentPath"
+        :settings-open="settingsOpen"
         @select="selectDocument"
         @refresh="refreshDocument"
         @settings="settingsOpen = true"

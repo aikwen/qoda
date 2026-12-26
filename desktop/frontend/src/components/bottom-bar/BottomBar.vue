@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import {
   ListTree,
   RefreshCw,
@@ -8,9 +8,10 @@ import {
 
 import Explorer from './Explorer.vue'
 
-defineProps<{
+const props = defineProps<{
   currentPath: string
   rendering: boolean
+  settingsOpen: boolean
 }>()
 
 const emit = defineEmits<{
@@ -21,9 +22,39 @@ const emit = defineEmits<{
 
 const explorerOpen = ref(false)
 
+function toggleExplorer() {
+  explorerOpen.value = !explorerOpen.value
+}
+
 function selectDocument(path: string) {
   emit('select', path)
 }
+
+function handleKeyDown(event: KeyboardEvent) {
+  if (props.settingsOpen || event.defaultPrevented) return
+
+  if (
+      event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      event.code === 'KeyN'
+  ) {
+    event.preventDefault()
+
+    if (event.repeat) return
+
+    toggleExplorer()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeyDown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
+})
 </script>
 
 <template>
@@ -57,11 +88,11 @@ function selectDocument(path: string) {
     <!-- Actions -->
     <div class="flex items-center gap-1">
       <button
-          title="Explorer"
+          title="Explorer (Ctrl+N)"
           :aria-expanded="explorerOpen"
           class="relative z-30 cursor-pointer rounded p-0.5 text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900"
           :class="{ 'bg-black/5 text-zinc-900': explorerOpen }"
-          @click="explorerOpen = !explorerOpen"
+          @click="toggleExplorer"
       >
         <ListTree :size="16" />
       </button>
