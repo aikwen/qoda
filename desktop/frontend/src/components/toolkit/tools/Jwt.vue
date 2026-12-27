@@ -195,35 +195,34 @@ const errorMessage = computed(() => {
       class="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_minmax(0,1.8fr)_minmax(0,1.2fr)_auto] gap-4 overflow-hidden px-2 py-4"
   >
     <!-- JWT Input -->
-    <div
-        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-[#d4d4d8] bg-white shadow-[0_1px_0_rgba(31,35,40,0.04)] transition-shadow focus-within:border-zinc-400 focus-within:ring-2 focus-within:ring-zinc-400/15"
-    >
-      <!-- Toolbar -->
+    <div class="flex min-h-0 min-w-0 flex-col gap-2">
+      <!-- Input Header -->
       <div
-          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-[#d4d4d8] bg-[#f6f8fa] px-3"
+          class="flex h-7 shrink-0 select-none items-center justify-between"
       >
-        <span class="text-xs font-medium text-zinc-700">
+        <label
+            for="jwt-token"
+            class="text-sm font-semibold text-zinc-800"
+        >
           JWT Token
-        </span>
+        </label>
 
         <div class="flex items-center gap-1">
           <button
               type="button"
               title="Paste from clipboard"
-              class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900"
+              class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
               @click="paste"
           >
             <ClipboardPaste :size="13" />
             Paste
           </button>
 
-          <div class="mx-1 h-4 w-px bg-zinc-300/60" />
-
           <button
               type="button"
               title="Clear token"
               :disabled="!token"
-              class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-200 hover:text-zinc-900 disabled:cursor-default disabled:opacity-30"
+              class="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-default disabled:opacity-30"
               @click="clear"
           >
             <Trash2 :size="13" />
@@ -234,12 +233,12 @@ const errorMessage = computed(() => {
 
       <!-- Input -->
       <textarea
+          id="jwt-token"
           v-model="token"
-          aria-label="JWT Token"
           placeholder="Paste your JWT here..."
           spellcheck="false"
           autocomplete="off"
-          class="jwt-scroll min-h-0 w-full flex-1 resize-none overflow-y-auto break-all bg-transparent p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none placeholder:text-zinc-400"
+          class="jwt-scroll min-h-0 w-full flex-1 resize-none overflow-y-auto break-all rounded-md border border-[#d4d4d8] bg-white p-3 font-mono text-xs leading-relaxed text-zinc-800 outline-none transition-[border-color,box-shadow] placeholder:text-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400/15"
           @input="pasteError = ''"
       />
 
@@ -247,7 +246,7 @@ const errorMessage = computed(() => {
       <div
           v-if="errorMessage"
           role="alert"
-          class="shrink-0 bg-red-50 px-3 py-2 text-xs text-red-600"
+          class="shrink-0 rounded-md bg-red-50 px-3 py-2 text-xs text-red-600"
       >
         {{ errorMessage }}
       </div>
@@ -273,26 +272,26 @@ const errorMessage = computed(() => {
     </div>
 
     <!-- Standard Claims -->
-    <div
-        class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-[#d4d4d8] bg-white shadow-[0_1px_0_rgba(31,35,40,0.04)]"
-    >
-      <!-- Toolbar -->
+    <div class="flex min-h-0 min-w-0 flex-col gap-2">
+      <!-- Claims Header -->
       <div
-          class="flex h-9 shrink-0 select-none items-center justify-between border-b border-[#d4d4d8] bg-[#f6f8fa] px-3"
+          class="flex h-7 shrink-0 select-none items-center justify-between"
       >
-        <span class="text-xs font-medium text-zinc-700">
+        <span class="text-sm font-semibold text-zinc-800">
           标准声明
         </span>
 
-        <span class="font-mono text-[10px] tabular-nums text-zinc-400">
+        <span class="font-mono text-xs tabular-nums text-zinc-400">
           {{ claimCount }} / {{ standardClaims.length }}
         </span>
       </div>
 
       <!-- Claims Table -->
-      <div class="jwt-scroll min-h-0 flex-1 overflow-y-auto">
+      <div
+          class="jwt-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto rounded-md border border-[#d4d4d8] bg-white"
+      >
         <table class="w-full table-fixed border-collapse text-left text-xs">
-          <thead class="sticky top-0 bg-white text-zinc-500">
+          <thead class="sticky top-0 z-10 bg-white text-zinc-500">
           <tr>
             <th
                 class="w-16 border-b border-zinc-200 px-3 py-2 font-normal"

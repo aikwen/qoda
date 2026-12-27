@@ -86,7 +86,7 @@ onBeforeUnmount(resetCopyStatus)
         class="flex h-9 shrink-0 select-none items-center justify-between border-b border-[#d4d4d8] bg-[#f6f8fa] px-3"
     >
       <!-- Title -->
-      <span class="truncate text-xs font-medium text-zinc-700">
+      <span class="truncate text-sm font-semibold text-zinc-800">
         {{ title }}
       </span>
 
