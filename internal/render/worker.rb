@@ -20,6 +20,7 @@ $stdin.each_line do |line|
         'rouge-style' => 'github',
         'rouge-css' => 'class',
         'stem' => 'latexmath',
+        'experimental' => '',
         'showtitle' => ''
       }
     }
