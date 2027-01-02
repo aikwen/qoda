@@ -21,6 +21,7 @@ $stdin.each_line do |line|
         'rouge-css' => 'class',
         'stem' => 'latexmath',
         'experimental' => '',
+        'icons' => 'font',
         'showtitle' => ''
       }
     }
